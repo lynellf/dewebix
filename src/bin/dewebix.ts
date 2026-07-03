@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+
+/**
+ * dewebix - CLI entry point
+ * @generated
+ */
+
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Command } from 'commander';
+import { ConfigError } from '../config/errors.js';
+import { runInit } from '../commands/init.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const packageJson = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf-8'));
+
+const program = new Command();
+
+program
+  .name('dewebix')
+  .version(packageJson.version)
+  .description('CLI tool for assessing and migrating Webix codebases to React')
+  .option(
+    '-f, --format <fmt>',
+    'Output format: json, csv, table (default: table on TTY, json otherwise)',
+    'table',
+  )
+  .option('--config <path>', 'Path to dewebix.config.json')
+  .option('-C, --cwd <dir>', 'Run as if dewebix was started in <dir>', process.cwd())
+  .option('--no-auto-index', 'Do not auto-run incremental sweep before commands')
+  .option('-q, --quiet', 'Suppress non-essential output')
+  .option('--fields <list>', 'Comma-separated fields to include in output')
+  .option('--max-results <n>', 'Maximum number of results to return', parseInt, undefined)
+  .option('--full', 'Include all details in output');
+
+// M1 commands
+program
+  .command('init', { isDefault: false })
+  .description('Initialize dewebix configuration in the current directory')
+  .option('--force', 'Overwrite existing configuration')
+  .action(async (opts) => {
+    try {
+      const result = runInit({ force: opts.force ?? false });
+      if (result.action === 'already-exists') {
+        console.error(`Config already exists at ${result.configPath}`);
+        console.error('Use --force to overwrite, or run dewebix init --force to replace it.');
+        process.exit(0);
+      } else {
+        console.error(`Wrote ${result.configPath}`);
+        if (result.warnings && result.warnings.length > 0) {
+          console.error(`  Warnings: ${result.warnings.length}`);
+        }
+        process.exit(0);
+      }
+    } catch (err) {
+      if (err instanceof ConfigError) {
+        console.error(JSON.stringify(err.toJSON()));
+        process.exit(2);
+      }
+      throw err;
+    }
+  });
+
+program
+  .command('sweep')
+  .description('Build or refresh the Webix usage index')
+  .option('--incremental', 'Only scan changed files since last sweep')
+  .action(() => {
+    console.error(
+      JSON.stringify({
+        error: {
+          code: 'E_NOT_IMPLEMENTED_M1',
+          message: 'sweep command not yet implemented',
+          hint: 'This command is implemented in Phases 4 and 6',
+        },
+      }),
+    );
+    process.exit(1);
+  });
+
+program
+  .command('inventory')
+  .description('List indexed Webix entities')
+  .option('--kind <type>', 'Filter by entity kind (view, widget_id, collection, etc.)')
+  .action(() => {
+    console.error(
+      JSON.stringify({
+        error: {
+          code: 'E_NOT_IMPLEMENTED_M1',
+          message: 'inventory command not yet implemented',
+          hint: 'This command is implemented in Phase 6',
+        },
+      }),
+    );
+    process.exit(1);
+  });
+
+program
+  .command('doctor')
+  .description('Check environment and configuration sanity')
+  .action(() => {
+    console.error(
+      JSON.stringify({
+        error: {
+          code: 'E_NOT_IMPLEMENTED_M1',
+          message: 'doctor command not yet implemented',
+          hint: 'This command is implemented in Phase 6',
+        },
+      }),
+    );
+    process.exit(1);
+  });
+
+program
+  .command('cache', { isDefault: false })
+  .description('Cache management commands')
+  .addCommand(
+    new Command('clear').description('Clear the dewebix index and hash cache').action(() => {
+      console.error(
+        JSON.stringify({
+          error: {
+            code: 'E_NOT_IMPLEMENTED_M1',
+            message: 'cache clear command not yet implemented',
+            hint: 'This command is implemented in Phase 6',
+          },
+        }),
+      );
+      process.exit(1);
+    }),
+  );
+
+// M2+ commands (stubs)
+const stubCommands: Array<[string, string]> = [
+  ['brief', 'brief'],
+  ['analyze', 'analyze'],
+  ['graph', 'graph'],
+  ['plan', 'plan'],
+  ['explain', 'explain'],
+  ['inspect', 'inspect'],
+  ['suggest', 'suggest'],
+  ['refactor', 'refactor'],
+  ['verify', 'verify'],
+  ['todos', 'todos'],
+  ['mark', 'mark'],
+  ['status', 'status'],
+];
+
+for (const [name, description] of stubCommands) {
+  program
+    .command(name)
+    .description(`[not implemented in M1] ${description}`)
+    .action(() => {
+      console.error(
+        JSON.stringify({
+          error: {
+            code: 'E_NOT_IMPLEMENTED_M1',
+            message: `Command '${name}' is not implemented in M1`,
+            hint: 'This command is deferred to a later milestone',
+          },
+        }),
+      );
+      process.exit(1);
+    });
+}
+
+// Handle unknown commands (must be after all registered commands)
+program.command('*', { isDefault: true }).action(() => {
+  const unknown = process.argv[2] ?? '';
+  console.error(`dewebix: unknown command '${unknown}'`);
+  console.error("See 'dewebix --help' for available commands.");
+  process.exit(2);
+});
+
+// Global error handler
+process.on('uncaughtException', (err) => {
+  if (err instanceof ConfigError) {
+    console.error(JSON.stringify(err.toJSON()));
+    process.exit(2);
+  }
+  console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: err.message } }));
+  process.exit(4);
+});
+
+program.parse(process.argv);
