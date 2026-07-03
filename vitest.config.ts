@@ -8,7 +8,7 @@ export default defineConfig({
     exclude: ['node_modules', 'dist'],
     coverage: {
       provider: 'v8',
-      include: ['src/scanners/**', 'src/rules/**', 'src/index/**'],
+      include: ['src/scanners/**', 'src/util/**', 'src/rules/**', 'src/index/**'],
       exclude: ['**/*.d.ts', '**/README.md'],
       thresholds: {
         lines: 80,

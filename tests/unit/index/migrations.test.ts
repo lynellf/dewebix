@@ -22,6 +22,20 @@ afterEach(() => {
   rmSync(tmpDir, { recursive: true, force: true });
 });
 
+describe('MigrationError', () => {
+  it('creates error with code and message', () => {
+    const err = new MigrationError('MIGRATION_RUN_FAILED', 'test failure');
+    expect(err.code).toBe('MIGRATION_RUN_FAILED');
+    expect(err.message).toBe('test failure');
+    expect(err.name).toBe('MigrationError');
+  });
+
+  it('attaches migrationId', () => {
+    const err = new MigrationError('MIGRATION_NOT_FOUND', 'not found', 'my-migration');
+    expect(err.migrationId).toBe('my-migration');
+  });
+});
+
 describe('migrate()', () => {
   it('sets schema_version to 1 after running 0001-init', () => {
     const db = freshDb();
