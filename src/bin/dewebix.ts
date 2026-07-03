@@ -11,6 +11,18 @@ import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import { ConfigError } from '../config/errors.js';
 import { runInit } from '../commands/init.js';
+import { buildPlanCommand } from '../commands/plan.js';
+import { buildMarkCommand } from '../commands/mark.js';
+import { buildStatusCommand } from '../commands/status.js';
+import { buildTodosCommand } from '../commands/todos.js';
+import { buildVerifyCommand } from '../commands/verify.js';
+import { buildWatchCommand } from '../commands/watch.js';
+import { buildParityCommand } from '../commands/parity.js';
+import { buildRefactorCommand } from '../commands/refactor.js';
+import { buildAnalyzeCommand } from '../commands/analyze.js';
+import { buildBriefCommand } from '../commands/brief.js';
+import { buildExplainCommand } from '../commands/explain.js';
+import { buildHelpJsonCommand } from '../commands/help-json.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageJson = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf-8'));
@@ -34,7 +46,7 @@ program
   .option('--max-results <n>', 'Maximum number of results to return', parseInt, undefined)
   .option('--full', 'Include all details in output');
 
-// M1 commands
+// ── M1 commands ─────────────────────────────────────────────────────────────────
 program
   .command('init', { isDefault: false })
   .description('Initialize dewebix configuration in the current directory')
@@ -130,33 +142,53 @@ program
     }),
   );
 
-// M2+ commands (stubs)
-const stubCommands: Array<[string, string]> = [
-  ['brief', 'brief'],
-  ['analyze', 'analyze'],
-  ['graph', 'graph'],
-  ['plan', 'plan'],
-  ['explain', 'explain'],
-  ['inspect', 'inspect'],
-  ['suggest', 'suggest'],
-  ['refactor', 'refactor'],
-  ['verify', 'verify'],
-  ['todos', 'todos'],
-  ['mark', 'mark'],
-  ['status', 'status'],
+// ── M2 commands ─────────────────────────────────────────────────────────────────
+program.addCommand(buildBriefCommand(program));
+program.addCommand(buildAnalyzeCommand(program));
+program.addCommand(buildExplainCommand(program));
+
+// ── M3 commands ─────────────────────────────────────────────────────────────────
+program.addCommand(buildPlanCommand(program, packageJson.version));
+program.addCommand(buildMarkCommand(program));
+program.addCommand(buildStatusCommand(program));
+program.addCommand(buildTodosCommand(program));
+program.addCommand(buildVerifyCommand(program));
+
+// ── M4 commands ─────────────────────────────────────────────────────────────────
+program.addCommand(buildRefactorCommand(program));
+
+// ── M5 commands ─────────────────────────────────────────────────────────────────
+program.addCommand(buildWatchCommand(program));
+program.addCommand(buildParityCommand(program));
+
+// ── Global --help --format json ─────────────────────────────────────────────────
+program
+  .command('help-json')
+  .description('[experimental] Emit all command schemas as JSON')
+  .action(() => {
+    console.log(JSON.stringify(buildHelpJsonCommand(), null, 2));
+    process.exit(0);
+  });
+
+// ── M5 stubs (analyzers not yet implemented) ──────────────────────────────────────
+const stubCommands: Array<[string, string, string]> = [
+  ['graph', 'M2', 'graph'],
+  ['inspect', 'M2', 'inspect'],
+  ['suggest', 'M2', 'suggest'],
+  ['cookbook', 'M2', 'cookbook'],
 ];
 
-for (const [name, description] of stubCommands) {
+for (const [name, milestone, description] of stubCommands) {
   program
     .command(name)
-    .description(`[not implemented in M1] ${description}`)
+    .description(`[not implemented in ${milestone}] ${description}`)
     .action(() => {
       console.error(
         JSON.stringify({
           error: {
-            code: 'E_NOT_IMPLEMENTED_M1',
-            message: `Command '${name}' is not implemented in M1`,
-            hint: 'This command is deferred to a later milestone',
+            code: `E_NOT_IMPLEMENTED_${milestone.replace('.', '')}`,
+            message: `Command '${name}' is not implemented in ${milestone}`,
+            hint: `This command is deferred to a later milestone`,
           },
         }),
       );

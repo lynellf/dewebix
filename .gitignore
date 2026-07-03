@@ -138,5 +138,8 @@ dist
 # dewebix runtime artifacts
 .dewebix/
 
+# dewebix test temp DBs
+tests/.tmp/
+
 # pi-conductor
 .pi-conductor/
