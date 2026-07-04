@@ -237,7 +237,7 @@ export function buildParityCommand(_program: Command): Command {
         const rootDir = (opts.root as string) ?? 'src';
         const cwd = (opts['cwd'] as string | undefined) ?? process.cwd();
 
-        if (!opts['emit-stubs']) {
+        if (!opts.emitStubs) {
           console.log(
             JSON.stringify({
               error: {
