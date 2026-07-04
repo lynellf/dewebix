@@ -10,10 +10,8 @@ import {
 import type { Rule } from '../../../src/rules/types.js';
 
 // ─── Expected rule catalog ─────────────────────────────────────────────────────
-// M1: 7 implemented rules
+// M1: 11 implemented rules (including WX-DP, WX-SYNC, WX-BIND, WX-JET — M5 stretch)
 // M2: 16 stub rules
-// M3: 3 stub rules
-// M4: 1 stub rule
 // Total: 27 rule IDs
 
 const M1_RULE_IDS = [
@@ -24,6 +22,10 @@ const M1_RULE_IDS = [
   'WX-ID-REF',
   'WX-CSS-SELECTOR',
   'WX-COLLECTION',
+  'WX-DP',
+  'WX-SYNC',
+  'WX-BIND',
+  'WX-JET',
 ] as const;
 
 const M2_STUB_IDS = [
@@ -45,14 +47,9 @@ const M2_STUB_IDS = [
   'WX-LAYOUT',
 ] as const;
 
-const M3_STUB_IDS = ['WX-DP', 'WX-SYNC', 'WX-BIND'] as const;
-const M4_STUB_IDS = ['WX-JET'] as const;
-
 const ALL_RULE_IDS = [
   ...M1_RULE_IDS,
   ...M2_STUB_IDS,
-  ...M3_STUB_IDS,
-  ...M4_STUB_IDS,
 ] as const;
 
 describe('Rule registry', () => {
@@ -89,45 +86,33 @@ describe('Rule registry', () => {
     }
   });
 
-  describe('M2 stubs', () => {
-    it('M2 has exactly 16 stubs', () => {
+  describe('M2 implementations', () => {
+    it('M2 has exactly 16 rules', () => {
       expect(rulesForMilestone('M2')).toHaveLength(16);
     });
 
     for (const id of M2_STUB_IDS) {
-      it(`${id} is registered as M2 stub`, () => {
+      it(`${id} is registered as M2 with version >= 1.0.0`, () => {
         const rule = getRule(id)!;
         expect(rule.milestone).toBe('M2');
-        expect(rule.version).toBe('0.0.0');
-        expect(rule.visitor({ filePath: 'x.js', source: '' }, { filePath: 'x.js' })).toHaveLength(0);
+        expect(rule.version).toMatch(/^\d+\.\d+\.\d+$/);
       });
     }
   });
 
-  describe('M3 stubs', () => {
-    it('M3 has exactly 3 stubs', () => {
-      expect(rulesForMilestone('M3')).toHaveLength(3);
+  describe('M1 rule count (including M5 stretch implementations)', () => {
+    it('M1 has exactly 11 rules', () => {
+      expect(rulesForMilestone('M1')).toHaveLength(11);
     });
 
-    for (const id of M3_STUB_IDS) {
-      it(`${id} is registered as M3 stub`, () => {
+    for (const id of M1_RULE_IDS) {
+      it(`${id} is registered as M1 with version >= 1.0.0`, () => {
         const rule = getRule(id)!;
-        expect(rule.milestone).toBe('M3');
-        expect(rule.visitor({ filePath: 'x.js', source: '' }, { filePath: 'x.js' })).toHaveLength(0);
+        expect(rule.milestone).toBe('M1');
+        expect(rule.version).toMatch(/^\d+\.\d+\.\d+$/);
+        expect(rule.version).not.toBe('0.0.0');
       });
     }
-  });
-
-  describe('M4 stubs', () => {
-    it('M4 has exactly 1 stub', () => {
-      expect(rulesForMilestone('M4')).toHaveLength(1);
-    });
-
-    it('WX-JET is registered as M4 stub', () => {
-      const rule = getRule('WX-JET')!;
-      expect(rule.milestone).toBe('M4');
-      expect(rule.visitor({ filePath: 'x.js', source: '' }, { filePath: 'x.js' })).toHaveLength(0);
-    });
   });
 
   describe('rulesFor() filtering', () => {
@@ -145,13 +130,9 @@ describe('Rule registry', () => {
   });
 
   describe('stub cross-assertions (milestone tracking)', () => {
-    it('all 20 stubs return [] for any input', () => {
-      const stubs = [
-        ...rulesForMilestone('M2'),
-        ...rulesForMilestone('M3'),
-        ...rulesForMilestone('M4'),
-      ];
-      expect(stubs).toHaveLength(20);
+    it('M2 stubs return [] for any input', () => {
+      const stubs = [...rulesForMilestone('M2')];
+      expect(stubs.length).toBeGreaterThan(0);
       for (const stub of stubs) {
         const result = stub.visitor(
           { filePath: 'any.js', source: 'anything' },

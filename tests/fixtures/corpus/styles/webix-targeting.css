@@ -1,0 +1,12 @@
+/* Fixture: Webix CSS targeting selectors
+   Per docs/m2-analyzers-suite-completion/phase-3c-styles-analyzer.md §3c.4
+   Emits: WX-CSS-SELECTOR findings */
+
+.webix_view { font-family: sans-serif; }
+.webix_hcell { font-weight: bold; }
+.webix_cell.webix_cell { padding: 4px; }
+.webix_button { background: #f0f0f0; }
+.webix_input { border: 1px solid #ccc; }
+.webix_layout.webix_layout { display: flex; }
+.webix_tree_branch { color: green; }
+.webix_list_item { list-style: none; }

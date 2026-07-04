@@ -62,52 +62,52 @@ export function allRuleIds(): string[] {
 
 // ─── Register stubs (M2 / M3 / M4) ───────────────────────────────────────────
 
-import { WX_EVENT } from './stubs/wx-event.js';
+import { WX_EVENT } from './wx-event.js';
 registerRule(WX_EVENT);
 
-import { WX_TEMPLATE } from './stubs/wx-template.js';
+import { WX_TEMPLATE } from './wx-template.js';
 registerRule(WX_TEMPLATE);
 
-import { WX_CSS_PROP } from './stubs/wx-css-prop.js';
+import { WX_CSS_PROP } from './wx-css-prop.js';
 registerRule(WX_CSS_PROP);
 
-import { WX_SKIN } from './stubs/wx-skin.js';
+import { WX_SKIN } from './wx-skin.js';
 registerRule(WX_SKIN);
 
-import { WX_HTML_HELPER } from './stubs/wx-html-helper.js';
+import { WX_HTML_HELPER } from './wx-html-helper.js';
 registerRule(WX_HTML_HELPER);
 
-import { WX_LOCALE } from './stubs/wx-locale.js';
+import { WX_LOCALE } from './wx-locale.js';
 registerRule(WX_LOCALE);
 
-import { WX_MISC_GLOBAL } from './stubs/wx-misc-global.js';
+import { WX_MISC_GLOBAL } from './wx-misc-global.js';
 registerRule(WX_MISC_GLOBAL);
 
-import { WX_WRAPPER } from './stubs/wx-wrapper.js';
+import { WX_WRAPPER } from './wx-wrapper.js';
 registerRule(WX_WRAPPER);
 
-import { WX_PROXY_DEF } from './stubs/wx-proxy-def.js';
+import { WX_PROXY_DEF } from './wx-proxy-def.js';
 registerRule(WX_PROXY_DEF);
 
-import { WX_PROXY_URL } from './stubs/wx-proxy-url.js';
+import { WX_PROXY_URL } from './wx-proxy-url.js';
 registerRule(WX_PROXY_URL);
 
-import { WX_AJAX } from './stubs/wx-ajax.js';
+import { WX_AJAX } from './wx-ajax.js';
 registerRule(WX_AJAX);
 
-import { WX_PROTO } from './stubs/wx-proto.js';
+import { WX_PROTO } from './wx-proto.js';
 registerRule(WX_PROTO);
 
-import { WX_PROTO_USE } from './stubs/wx-proto-use.js';
+import { WX_PROTO_USE } from './wx-proto-use.js';
 registerRule(WX_PROTO_USE);
 
-import { WX_ID_REF_MEMBER } from './stubs/wx-id-ref-member.js';
+import { WX_ID_REF_MEMBER } from './wx-id-ref-member.js';
 registerRule(WX_ID_REF_MEMBER);
 
-import { WX_EVENT_HANDLER } from './stubs/wx-event-handler.js';
+import { WX_EVENT_HANDLER } from './wx-event-handler.js';
 registerRule(WX_EVENT_HANDLER);
 
-import { WX_LAYOUT } from './stubs/wx-layout.js';
+import { WX_LAYOUT } from './wx-layout.js';
 registerRule(WX_LAYOUT);
 
 import { WX_DP } from './stubs/wx-dp.js';
