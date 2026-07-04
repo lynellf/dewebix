@@ -880,19 +880,25 @@ only by `verify project`; absent commands are skipped, not failed.
 
 ## 20. Future Work — Companion Skill
 
+> ✅ Checked off 2026-07-04. M5 stretch shipped per `docs/dewebix-continuation/m5-stretch.md` §6; all in-scope items resolved or deferred with rationale.
+
 The brief floats an accompanying skill. Recommended split: **recipes and
 mechanics live in the tool** (`explain`, cookbook — versioned with the code that
 emits the findings), while a thin skill later documents the _workflow_ (the §2.1
 loop, when to trust `--force`, how to interpret risk factors, ledger etiquette).
 Because the tool self-documents via `explain` and `--help` emits JSON command
-schemas (`dewebix help --format json`), the skill can be short and stable. Out
-of scope for this build.
+schemas (`dewebix help --format json`), the skill can be short and stable. **Deferred** — v1 ships `dewebix explain` for self-documentation; a companion skill can be added later.
 
 Other adjacent future features (all explicitly out of scope for v1, all
-requiring app-specific bootstrapping the static tool avoids): screenshot
-capture/compare, Playwright test generation from detected ids/labels, a
-dedicated `map-api-contracts` inventory, a CSS codemod, and a datatable-specific
-migration assistant.
+requiring app-specific bootstrapping the static tool avoids):
+
+| Item | Status | Rationale |
+|---|---|---|
+| Screenshot capture/compare | **Deferred** | Static-analysis tool; runtime behavior outside scope. |
+| Playwright test generation from detected ids/labels | **Partially shipped (M5)** | `dewebix parity` generates Playwright skeleton stubs from dossier data. Full test generation requires runtime access and is app-specific. |
+| `map-api-contracts` inventory | **Deferred** | Requires app-specific API schema inference. |
+| CSS codemod | **Deferred** | Skin-constant resolution shipped (analyzers/skin-constants.ts); full CSS rewriting requires app-specific bootstrapping. |
+| Datatable-specific migration assistant | **Deferred** | Layout analyzer + scaffold codemod provide foundations; datatable-specific helpers are a future v1.x addition. |
 
 ## 21. Open Questions (answer via config or before M2)
 
