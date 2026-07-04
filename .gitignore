@@ -143,3 +143,6 @@ tests/.tmp/
 
 # pi-conductor
 .pi-conductor/
+
+# open knowledge format
+.okf

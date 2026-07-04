@@ -19,15 +19,41 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "clean": "rm -rf dist coverage"
+    "clean": "rm -rf dist coverage",
+    "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [
     "webix",
     "migration",
     "react",
-    "cli"
+    "cli",
+    "codemod",
+    "refactor",
+    "static-analysis",
+    "ast",
+    "codebase-analysis",
+    "developer-tools"
   ],
   "license": "MIT",
+  "author": "Ezell (https://github.com/lynellf)",
+  "files": [
+    "dist/**",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lynellf/dewebix.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lynellf/dewebix/issues"
+  },
+  "homepage": "https://github.com/lynellf/dewebix#readme",
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
     "@types/babel__traverse": "^7.28.0",
     "@types/sql.js": "^1.4.11",
