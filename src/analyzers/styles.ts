@@ -8,7 +8,7 @@
  *   buildStylesReport(db, opts?: { forEntity?: string }): StylesReport
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import { resolveTarget } from './target-resolver.js';
 
 // ─── CSS selector ↔ view-type lookup table (mirrors §6.1 heuristic) ────────────
@@ -100,7 +100,7 @@ function tryParseJson<T = Record<string, unknown>>(raw: string): T | null {
 }
 
 /** Get file path from file_id. */
-function filePath(db: Database.Database, fileId: number): string {
+function filePath(db: Database, fileId: number): string {
   const row = db
     .prepare<[number], { path: string }>(`SELECT path FROM files WHERE id = ?`)
     .get(fileId) as { path: string } | undefined;
@@ -121,7 +121,7 @@ function filePath(db: Database.Database, fileId: number): string {
  *     build entityRows mapping viewType → matching global selectors.
  */
 export function buildStylesReport(
-  db: Database.Database,
+  db: Database,
   opts?: { forEntity?: string },
 ): StylesReport {
   const warnings: Array<{ code: string; message: string }> = [];

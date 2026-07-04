@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { openStore } from '../../../src/index/store.js';
+import { openStore, initStore } from '../../../src/index/store.js';
 import { IndexRepository } from '../../../src/index/repo.js';
 import { StoreError } from '../../../src/index/errors.js';
+
+beforeAll(async () => { await initStore(); });
 
 let tmpDir: string;
 let db: ReturnType<typeof openStore>;

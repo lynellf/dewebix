@@ -1,8 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { openStore } from '../../../src/index/store.js';
+import { openStore, initStore } from '../../../src/index/store.js';
+
+beforeAll(async () => { await initStore(); });
 
 let tmpDir: string;
 
@@ -40,11 +42,14 @@ describe('openStore()', () => {
     db.close();
   });
 
-  it('enforces PRAGMA journal_mode = WAL', () => {
+  // WASM SQLite (sql.js) does not support WAL mode; the CLI's single-process
+  // model accepts the default journal_mode = DELETE.
+  it('enforces PRAGMA foreign_keys = ON after migrations run', () => {
     const dbPath = join(tmpDir, 'index.sqlite');
     const db = openStore(dbPath);
-    const result = db.pragma('journal_mode', { simple: true }) as string;
-    expect(result).toBe('wal');
+    // foreign_keys is re-confirmed here to verify migrations don't reset it.
+    const result = db.pragma('foreign_keys', { simple: true }) as number;
+    expect(result).toBe(1);
     db.close();
   });
 

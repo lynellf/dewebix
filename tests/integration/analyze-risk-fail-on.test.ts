@@ -3,20 +3,22 @@
  * Per docs/m2-analyzers-suite-completion/phase-3e-risk-analyzer.md §3e.4
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import Database from 'better-sqlite3';
+import { initStore } from '../../src/index/store.js';
+import type { Database } from '../../src/index/sqlite-adapter.js';
 import { openStore } from '../../src/index/store.js';
 import { buildRiskForFile } from '../../src/analyzers/risk.js';
 
 describe('analyze-risk-fail-on', () => {
   let tmpDir: string;
   let dbPath: string;
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initStore(); });
   beforeEach(() => {
     tmpDir = mkdtempSync(join(tmpdir(), 'dewebix-risk-'));
     dbPath = join(tmpDir, '.dewebix', 'index.db');

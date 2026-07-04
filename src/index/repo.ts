@@ -5,7 +5,7 @@
  * The repository wraps a Database handle and provides CRUD operations
  * for files, entities, relations, findings, and meta rows.
  */
-import type Database from 'better-sqlite3';
+import type { Database } from './sqlite-adapter.js';
 import type {
   FileRecord,
   FileInsert,
@@ -63,7 +63,7 @@ function mapFindingsRow(row: Record<string, unknown>): FindingRecord {
  * Obtain via `openStore()` then access `.files`, `.entities`, etc.
  */
 export class IndexRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private readonly db: Database) {}
 
   // ─── Files ─────────────────────────────────────────────────────────────────
 

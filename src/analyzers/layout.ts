@@ -13,7 +13,7 @@
  * - Tree depth computed from span nesting of layout nodes.
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import type { ResolvedTarget } from './target-resolver.js';
 import { getSkinNumeric, type KnownSkin } from './skin-constants.js';
 
@@ -141,7 +141,7 @@ function computeTreeDepth(nodes: LayoutNode[]): number {
  *  5. Compute aggregates (treeDepth, viewNodeCount, viewTypesPresent).
  */
 export function buildLayoutModel(
-  db: Database.Database,
+  db: Database,
   target: ResolvedTarget,
 ): LayoutModel | null {
   const warnings: Array<{ code: string; message: string }> = [];

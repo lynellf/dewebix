@@ -24,6 +24,7 @@ import { buildBriefCommand } from '../commands/brief.js';
 import { buildExplainCommand } from '../commands/explain.js';
 import { buildHelpJsonCommand } from '../commands/help-json.js';
 import { runSweep } from '../commands/sweep.js';
+import { initStore } from '../index/store.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageJson = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf-8'));
@@ -80,8 +81,9 @@ program
   .description('Build or refresh the Webix usage index')
   .option('--incremental', 'Only scan changed files since last sweep')
   .option('--verbose', 'Print verbose output')
-  .action((opts: Record<string, unknown>) => {
+  .action(async (opts: Record<string, unknown>) => {
     try {
+      await initStore();
       const cwd = (opts['cwd'] as string | undefined) ?? process.cwd();
       const summary = runSweep({
         cwd,

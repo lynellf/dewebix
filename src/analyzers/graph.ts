@@ -12,7 +12,7 @@
  *     `saves_to`, `loads_from` (require WX-WRAPPER and WX-DP/SYNC/BIND relations)
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import { extractIdFromSnippet, extractIdsFromSource } from './_id-recovery.js';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ export interface GraphOpts {
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
 /** Get file path from file_id. */
-function filePath(db: Database.Database, fileId: number): string {
+function filePath(db: Database, fileId: number): string {
   const row = db
     .prepare<[number], { path: string }>(`SELECT path FROM files WHERE id = ?`)
     .get(fileId) as { path: string } | undefined;
@@ -117,7 +117,7 @@ function bfsSubgraph(
  *  7. generatedAt = fixed "1970-01-01T00:00:00.000Z" for snapshot stability.
  */
 export function buildGraph(
-  db: Database.Database,
+  db: Database,
   opts: GraphOpts = {},
 ): TypedGraph {
   // Step 1: collect nodes from entities table.

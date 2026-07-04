@@ -6,17 +6,19 @@
  * Reuses the L2 fixture pair (registry-leaky-wrapper + orders-consumer).
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import Database from 'better-sqlite3';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { createTestDb, initSqlJsSync } from '../../../src/index/sqlite-adapter.js';
+import type { Database } from '../../../src/index/sqlite-adapter.js';
 import { buildBlastRadius, toBlastRadiusCsv, BLAST_RADIUS_CSV_HEADER, type BlastRadiusResult } from '../../../src/analyzers/blast-radius.js';
 import { resolveTarget } from '../../../src/analyzers/target-resolver.js';
 import { applySchema, insertFile, insertEntity, insertFinding } from '../../helpers/schema-mirror.js';
 
 describe('buildBlastRadius', () => {
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initSqlJsSync(); });
   beforeEach(() => {
-    db = new Database(':memory:');
+    db = createTestDb();
     applySchema(db);
   });
 

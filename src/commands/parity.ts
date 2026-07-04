@@ -13,8 +13,8 @@
 import { readFileSync, statSync, readdirSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { Command } from 'commander';
-import type Database from 'better-sqlite3';
-import { openStore } from '../index/store.js';
+import { openStore, initStore } from '../index/store.js';
+import type { Database } from '../index/sqlite-adapter.js';
 
 export interface ParityStub {
   testName: string;
@@ -28,7 +28,7 @@ export interface ParityOptions {
   rootDir?: string;
   outDir?: string;
   format?: 'playwright' | 'jest';
-  db?: Database.Database;
+  db?: Database;
 }
 
 const ID_PATTERN = /\bid\s*:\s*['"]([^'"]+)['"]/g;
@@ -61,7 +61,7 @@ function* walkDir(dir: string): Generator<string> {
  * Collect stubs from the index DB (index-aware path).
  * Returns stubs for entities of kind 'view' or 'widget_id'.
  */
-function collectStubsFromIndex(db: Database.Database): ParityStub[] {
+function collectStubsFromIndex(db: Database): ParityStub[] {
   const stubs: ParityStub[] = [];
 
   const rows = db
@@ -153,7 +153,7 @@ function collectStubsFromScan(rootDir: string): ParityStub[] {
  * Collect parity stubs.
  * Index-aware when db is provided; falls back to regex scanning otherwise.
  */
-export function collectStubs(rootDir: string, db?: Database.Database): ParityStub[] {
+export function collectStubs(rootDir: string, db?: Database): ParityStub[] {
   if (db) {
     try {
       return collectStubsFromIndex(db);
@@ -231,8 +231,9 @@ export function buildParityCommand(_program: Command): Command {
     .option('--out <dir>', 'Output directory for stubs', 'tests/parity')
     .option('--root <dir>', 'Root directory to scan', 'src')
     .option('--format <fmt>', 'Test format: playwright (default) or jest', 'playwright')
-    .action((opts: Record<string, unknown>) => {
+    .action(async (opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const outDir = (opts.out as string) ?? 'tests/parity';
         const rootDir = (opts.root as string) ?? 'src';
         const cwd = (opts['cwd'] as string | undefined) ?? process.cwd();
@@ -251,7 +252,7 @@ export function buildParityCommand(_program: Command): Command {
         }
 
         // Try to open index DB (index-aware path).
-        let db: Database.Database | undefined;
+        let db: Database | undefined;
         let indexMode = false;
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (existsSync(dbPath)) {

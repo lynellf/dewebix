@@ -14,7 +14,7 @@
  * `proxies`) are NOT migrated here to avoid regression risk.
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 
 export type ResolvedTarget =
   | { kind: 'entity'; entityId: number; name: string; fileId: number }
@@ -35,7 +35,7 @@ export type ResolvedTarget =
  *   6. bare path      → file lookup by path
  */
 export function resolveTarget(
-  db: Database.Database,
+  db: Database,
   raw: string,
 ): ResolvedTarget {
   // 1. 'id:<name>'

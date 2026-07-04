@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { writeFileSync } from 'node:fs';
 import { analyzeJet, formatJetAnalysis } from '../analyzers/jet.js';
-import { openStore } from '../index/store.js';
+import { openStore, initStore } from '../index/store.js';
 import { buildDossier } from '../analyzers/dossiers.js';
 import { classifyAll } from '../analyzers/wrappers.js';
 import { listEndpoints } from '../analyzers/proxies.js';
@@ -39,8 +39,9 @@ export function buildAnalyzeCommand(_program: Command): Command {
     .description('[M2] Analyze a component for Webix usage')
     .argument('<entity>', 'Component entity ID (integer from entities table)')
     .option('--cwd <dir>', 'Working directory', process.cwd())
-    .action((entity: string, opts: Record<string, unknown>) => {
+    .action(async (entity: string, opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const cwd = (opts['cwd'] as string) ?? process.cwd();
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (!existsSync(dbPath)) {
@@ -80,8 +81,9 @@ export function buildAnalyzeCommand(_program: Command): Command {
     .option('--depth <n>', 'Max traversal depth (default 3)', '3')
     .option('--csv <path>', 'Write CSV per §8.2 to this path')
     .option('--format <fmt>', 'Output format: json | table', defaultFormat())
-    .action((target: string, opts: Record<string, unknown>) => {
+    .action(async (target: string, opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const cwd = (opts['cwd'] as string) ?? process.cwd();
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (!existsSync(dbPath)) {
@@ -123,8 +125,9 @@ export function buildAnalyzeCommand(_program: Command): Command {
     .argument('<target>', 'Target: file:<path> | entity:<id> | bare path/int')
     .option('--cwd <dir>', 'Working directory', process.cwd())
     .option('--format <fmt>', 'Output format: json | table', defaultFormat())
-    .action((target: string, opts: Record<string, unknown>) => {
+    .action(async (target: string, opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const cwd = (opts['cwd'] as string) ?? process.cwd();
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (!existsSync(dbPath)) {
@@ -160,8 +163,9 @@ export function buildAnalyzeCommand(_program: Command): Command {
   proxies
     .description('[M2] List all proxy endpoint tables')
     .option('--cwd <dir>', 'Working directory', process.cwd())
-    .action((opts: Record<string, unknown>) => {
+    .action(async (opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const cwd = (opts['cwd'] as string) ?? process.cwd();
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (!existsSync(dbPath)) {
@@ -190,8 +194,9 @@ export function buildAnalyzeCommand(_program: Command): Command {
     .option('--cwd <dir>', 'Working directory', process.cwd())
     .option('--for <entity>', 'Limit to selectors targeting this entity')
     .option('--format <fmt>', 'Output format: json | table', defaultFormat())
-    .action((opts: Record<string, unknown>) => {
+    .action(async (opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const cwd = (opts['cwd'] as string) ?? process.cwd();
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (!existsSync(dbPath)) {
@@ -218,8 +223,9 @@ export function buildAnalyzeCommand(_program: Command): Command {
   wrappers
     .description('[M2] Classify all wrapper components (L0–L3)')
     .option('--cwd <dir>', 'Working directory', process.cwd())
-    .action((opts: Record<string, unknown>) => {
+    .action(async (opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const cwd = (opts['cwd'] as string) ?? process.cwd();
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (!existsSync(dbPath)) {
@@ -249,8 +255,9 @@ export function buildAnalyzeCommand(_program: Command): Command {
     .option('--around <entity>', 'BFS-limit to this entity id')
     .option('--depth <n>', 'Max depth with --around (default 3)', '3')
     .option('--format <fmt>', 'Output format: json | dot | mermaid', 'json')
-    .action((opts: Record<string, unknown>) => {
+    .action(async (opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const cwd = (opts['cwd'] as string) ?? process.cwd();
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (!existsSync(dbPath)) {
@@ -293,8 +300,9 @@ export function buildAnalyzeCommand(_program: Command): Command {
     .option('--cwd <dir>', 'Working directory', process.cwd())
     .option('--fail-on <n>', 'Exit 1 when score >= n (0..100)', '0')
     .option('--format <fmt>', 'Output format: json | table', defaultFormat())
-    .action((target: string, opts: Record<string, unknown>) => {
+    .action(async (target: string, opts: Record<string, unknown>) => {
       try {
+        await initStore();
         const cwd = (opts['cwd'] as string) ?? process.cwd();
         const dbPath = join(cwd, '.dewebix', 'index.db');
         if (!existsSync(dbPath)) {

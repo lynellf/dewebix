@@ -3,7 +3,7 @@
  * Per m5-stretch.md §5 Task M5.0
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import {
   mkdtempSync,
   rmSync,
@@ -15,9 +15,12 @@ import {
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runSweep } from '../../src/commands/sweep.js';
+import { initStore } from '../../src/index/store.js';
 
 let tmpDir: string;
 let repoDir: string;
+
+beforeAll(async () => { await initStore(); });
 
 beforeEach(() => {
   tmpDir = mkdtempSync(join(tmpdir(), 'dewebix-sweep-it-'));

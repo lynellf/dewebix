@@ -3,17 +3,19 @@
  * Per docs/m2-analyzers-suite-completion/phase-3d-graph-analyzer.md §3d.3
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import Database from 'better-sqlite3';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { createTestDb, initSqlJsSync } from '../../../src/index/sqlite-adapter.js';
+import type { Database } from '../../../src/index/sqlite-adapter.js';
 import { buildGraph } from '../../../src/analyzers/graph.js';
 import { exportJson } from '../../../src/analyzers/exporters/json.js';
 import { applySchema, insertFile, insertEntity, insertFinding } from '../../helpers/schema-mirror.js';
 
 describe('buildGraph', () => {
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initSqlJsSync(); });
   beforeEach(() => {
-    db = new Database(':memory:');
+    db = createTestDb();
     applySchema(db);
   });
 

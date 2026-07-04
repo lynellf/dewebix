@@ -3,12 +3,13 @@
  * Per docs/m2-analyzers-suite-completion/phase-3d-graph-analyzer.md §3d.3
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import Database from 'better-sqlite3';
+import { initStore } from '../../src/index/store.js';
+import type { Database } from '../../src/index/sqlite-adapter.js';
 import { openStore } from '../../src/index/store.js';
 import { buildGraph } from '../../src/analyzers/graph.js';
 import { exportJson } from '../../src/analyzers/exporters/json.js';
@@ -18,8 +19,9 @@ import { exportMermaid } from '../../src/analyzers/exporters/mermaid.js';
 describe('analyze-graph-roundtrip', () => {
   let tmpDir: string;
   let dbPath: string;
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initStore(); });
   beforeEach(() => {
     tmpDir = mkdtempSync(join(tmpdir(), 'dewebix-graph-'));
 

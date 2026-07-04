@@ -11,7 +11,7 @@
  * Dependencies: requires the wrappers classifier (§2a) for wrapper linkage.
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import type { ClassifierLevel } from './wrappers.js';
 import type {
   WxEventData,
@@ -110,7 +110,7 @@ function tryParseJson<T = Record<string, unknown>>(raw: string): T | null {
  * @returns        EntityDossier or null if the entity does not exist.
  */
 export function buildDossier(
-  db: Database.Database,
+  db: Database,
   entityId: number,
 ): EntityDossier | null {
   // Step 1: resolve entity row.

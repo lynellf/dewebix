@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { loadConfig } from '../config/loader.js';
 import { openStore } from '../index/store.js';
+import type { Database } from '../index/sqlite-adapter.js';
 import { scanWithCacheSync, type FileDisposition } from '../scanners/cache-aware.js';
 import { runRulesOnFile } from '../rules/run.js';
 import type { Finding } from '../rules/types.js';
@@ -214,7 +215,7 @@ export function runSweep(opts: SweepOptions): SweepSummary {
 
 /** Upsert a file record; returns the file ID. */
 function upsertFile(
-  db: import('better-sqlite3').Database,
+  db: Database,
   disp: FileDisposition,
 ): number {
   const lang = disp.status === 'css' ? 'css' : 'js';
@@ -246,7 +247,7 @@ function upsertFile(
 
 /** Upsert a finding (INSERT OR REPLACE). */
 function upsertFinding(
-  db: import('better-sqlite3').Database,
+  db: Database,
   insert: {
     findingId: string;
     rule: string;

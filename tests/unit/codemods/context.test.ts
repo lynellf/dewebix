@@ -3,12 +3,15 @@
  * Per m4-unblock/phase-4-codemod-context.md
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { openStore } from '../../../src/index/store.js';
+import { openStore, initStore } from '../../../src/index/store.js';
 import { CodemodContext } from '../../../src/codemods/context.js';
+import type { Database } from '../../../src/index/sqlite-adapter.js';
+
+beforeAll(async () => { await initStore(); });
 
 let tmpDir: string;
 
@@ -20,7 +23,7 @@ afterEach(() => {
   rmSync(tmpDir, { recursive: true, force: true });
 });
 
-function openTestDb(): import('better-sqlite3').Database {
+function openTestDb(): Database {
   return openStore(join(tmpDir, 'index.db'));
 }
 

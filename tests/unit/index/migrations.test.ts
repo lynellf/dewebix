@@ -1,16 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { migrate } from '../../../src/index/migrations.js';
 import { MigrationError } from '../../../src/index/errors.js';
-import Database from 'better-sqlite3';
+import { openSqlite, initSqlJsSync } from '../../../src/index/sqlite-adapter.js';
+import type { Database } from '../../../src/index/sqlite-adapter.js';
+
+beforeAll(() => initSqlJsSync());
 
 let tmpDir: string;
 
-function freshDb(): Database.Database {
-  const db = new Database(join(tmpDir, `db-${Date.now()}.sqlite`));
-  db.pragma('foreign_keys = ON');
+function freshDb(): Database {
+  const dbPath = join(tmpDir, `db-${Date.now()}.sqlite`);
+  const db = openSqlite(dbPath);
+  db.pragma('foreign_keys = ON', { simple: true });
   return db;
 }
 

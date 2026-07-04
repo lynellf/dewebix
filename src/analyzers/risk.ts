@@ -7,7 +7,7 @@
  *   - Entity mode: computeRisk from entity-level findings
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import { computeRisk, explainFactors, type FactorContext } from '../risk/factors.js';
 import { rollupFileRisk, classifyBand, type FileRollup, type FileRollupContext } from '../risk/file-rollup.js';
 
@@ -42,7 +42,7 @@ function tryParseJson<T = Record<string, unknown>>(raw: string): T | null {
 
 /** Count findings by rule in a file. */
 function countFindingsByRule(
-  db: Database.Database,
+  db: Database,
   fileId: number,
 ): Record<string, number> {
   const rows = db
@@ -66,7 +66,7 @@ function countFindingsByRule(
  * Counts findings by rule; assembles FileRollupContext; calls rollupFileRisk.
  */
 export function buildRiskForFile(
-  db: Database.Database,
+  db: Database,
   filePath: string,
 ): RiskAnalyzerResult {
   // Resolve file path to file_id.
@@ -132,7 +132,7 @@ export function buildRiskForFile(
  * Collects entity's findings; assembles FactorContext; calls computeRisk.
  */
 export function buildRiskForEntity(
-  db: Database.Database,
+  db: Database,
   entityId: number,
 ): RiskAnalyzerResult | null {
   // Resolve entity.

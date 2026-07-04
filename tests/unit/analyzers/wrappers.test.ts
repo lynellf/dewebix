@@ -7,13 +7,16 @@
  * Schema is a byte-equivalent mirror of src/index/sql/0001-init.sql.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import Database from 'better-sqlite3';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { createTestDb, initSqlJsSync } from '../../../src/index/sqlite-adapter.js';
+import type { Database } from '../../../src/index/sqlite-adapter.js';
+
+beforeAll(async () => { await initSqlJsSync(); });
 import { classifyOne, classifyAll } from '../../../src/analyzers/wrappers.js';
 
 // ─── Schema mirror (must stay in sync with src/index/sql/0001-init.sql) ──────
 
-function applySchema(database: Database.Database): void {
+function applySchema(database: Database): void {
   database.exec(`
     CREATE TABLE files (
       id         INTEGER PRIMARY KEY,
@@ -80,7 +83,7 @@ function applySchema(database: Database.Database): void {
 
 /** Insert a file row. Returns the new file id. */
 function insertFile(
-  database: Database.Database,
+  database: Database,
   path: string,
   lang: string = path.endsWith('.jsx') ? 'jsx' : 'js',
 ): number {
@@ -102,7 +105,7 @@ function insertFile(
  * file_id + name in the analyzer).
  */
 function insertEntity(
-  database: Database.Database,
+  database: Database,
   kind: string,
   name: string,
   fileId: number,
@@ -121,7 +124,7 @@ function insertEntity(
  * Convenience wrapper that serialises dataJson and provides defaults.
  */
 function insertFinding(
-  database: Database.Database,
+  database: Database,
   findingId: string,
   rule: string,
   fileId: number,
@@ -141,10 +144,10 @@ function insertFinding(
 // ─── Test fixtures ────────────────────────────────────────────────────────────
 
 describe('classifyOne', () => {
-  let db: Database.Database;
+  let db: Database;
 
   beforeEach(() => {
-    db = new Database(':memory:');
+    db = createTestDb();
     applySchema(db);
   });
 
@@ -372,10 +375,10 @@ describe('classifyOne', () => {
 });
 
 describe('classifyAll', () => {
-  let db: Database.Database;
+  let db: Database;
 
   beforeEach(() => {
-    db = new Database(':memory:');
+    db = createTestDb();
     applySchema(db);
   });
 

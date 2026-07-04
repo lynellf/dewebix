@@ -21,7 +21,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import { extractIdsFromSource, extractIdFromSnippet } from './_id-recovery.js';
 import type { ResolvedTarget } from './target-resolver.js';
 
@@ -79,7 +79,7 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 /** Get file path from file_id. */
-function filePath(db: Database.Database, fileId: number): string {
+function filePath(db: Database, fileId: number): string {
   const row = db
     .prepare<[number], { path: string }>(`SELECT path FROM files WHERE id = ?`)
     .get(fileId) as { path: string } | undefined;
@@ -95,7 +95,7 @@ function classifyWrapperLevel(heuristics: string[]): 'L0' | 'L1' | 'L2' | 'L3' |
 
 /** Collect risk factors for a row based on findings encountered along the path. */
 function collectRiskFactors(
-  _db: Database.Database,
+  _db: Database,
   _pathTokens: string[],
   wrapperLevel: 'L0' | 'L1' | 'L2' | 'L3' | 'unknown',
   hasDynamicRef: boolean,
@@ -129,7 +129,7 @@ function computeRowRisk(factors: string[]): 0 | 1 | 2 | 3 | 4 | 5 {
  *  6. Sort rows by risk desc, then impactedId asc.
  */
 export function buildBlastRadius(
-  db: Database.Database,
+  db: Database,
   target: ResolvedTarget,
   opts: BlastRadiusOpts = {},
 ): BlastRadiusResult {
@@ -240,9 +240,9 @@ export function buildBlastRadius(
   } else {
     const placeholders = startFileIds.map(() => '?').join(',');
     const sql = `SELECT file_id, snippet, finding_id FROM findings WHERE file_id NOT IN (${placeholders}) AND rule = 'WX-ID-REF'`;
-    const stmt = db.prepare<[number], { file_id: number; snippet: string; finding_id: string }>(sql);
+    const stmt = db.prepare<number[], { file_id: number; snippet: string; finding_id: string }>(sql);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    externalRefs = (stmt.raw() as any)(...startFileIds) as Array<{ file_id: number; snippet: string; finding_id: string }>;
+    externalRefs = stmt.all(...startFileIds) as Array<{ file_id: number; snippet: string; finding_id: string }>;
   }
 
   // BFS: for each external ref, check if it references a claimed id.

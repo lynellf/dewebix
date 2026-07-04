@@ -3,12 +3,13 @@
  * Per docs/m2-analyzers-suite-completion/phase-3b-layout-analyzer.md §3b.3
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import Database from 'better-sqlite3';
+import { initStore } from '../../src/index/store.js';
+import type { Database } from '../../src/index/sqlite-adapter.js';
 import { openStore } from '../../src/index/store.js';
 import { buildLayoutModel } from '../../src/analyzers/layout.js';
 import { resolveTarget } from '../../src/analyzers/target-resolver.js';
@@ -18,8 +19,9 @@ describe('analyze-layout-skin-numeric', () => {
   let tmpDir: string;
   let fixturePath: string;
   let dbPath: string;
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initStore(); });
   beforeEach(() => {
     tmpDir = mkdtempSync(join(tmpdir(), 'dewebix-layout-'));
     fixturePath = join(tmpDir, 'with-skin-constants.jsx');

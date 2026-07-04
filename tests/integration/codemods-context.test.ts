@@ -6,19 +6,22 @@
  * is provided vs. the original behaviour when absent (back-compat).
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { openStore } from '../../src/index/store.js';
+import { openStore, initStore } from '../../src/index/store.js';
+import type { Database } from '../../src/index/sqlite-adapter.js';
 import { CodemodContext } from '../../src/codemods/context.js';
 import { scaffoldCodemod } from '../../src/codemods/scaffold.js';
 import { refactorWrapper } from '../../src/codemods/wrapper.js';
 import { generateProxyModule } from '../../src/codemods/proxy.js';
 
 let tmpDir: string;
-let db: import('better-sqlite3').Database;
+let db: Database;
 let ctx: CodemodContext;
+
+beforeAll(async () => { await initStore(); });
 
 beforeEach(() => {
   tmpDir = mkdtempSync(join(tmpdir(), 'dewebix-ctx-it-'));

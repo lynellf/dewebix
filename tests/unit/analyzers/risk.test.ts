@@ -3,16 +3,18 @@
  * Per docs/m2-analyzers-suite-completion/phase-3e-risk-analyzer.md §3e.4
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import Database from 'better-sqlite3';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { createTestDb, initSqlJsSync } from '../../../src/index/sqlite-adapter.js';
+import type { Database } from '../../../src/index/sqlite-adapter.js';
 import { buildRiskForFile, buildRiskForEntity } from '../../../src/analyzers/risk.js';
 import { applySchema, insertFile, insertEntity, insertFinding } from '../../helpers/schema-mirror.js';
 
 describe('buildRiskForFile', () => {
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initSqlJsSync(); });
   beforeEach(() => {
-    db = new Database(':memory:');
+    db = createTestDb();
     applySchema(db);
   });
 
@@ -67,10 +69,11 @@ describe('buildRiskForFile', () => {
 });
 
 describe('buildRiskForEntity', () => {
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initSqlJsSync(); });
   beforeEach(() => {
-    db = new Database(':memory:');
+    db = createTestDb();
     applySchema(db);
   });
 

@@ -3,17 +3,19 @@
  * Per docs/m2-analyzers-suite-completion/phase-3c-styles-analyzer.md §3c.4
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import Database from 'better-sqlite3';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { createTestDb, initSqlJsSync } from '../../../src/index/sqlite-adapter.js';
+import type { Database } from '../../../src/index/sqlite-adapter.js';
 import { buildStylesReport, computeSpecificity } from '../../../src/analyzers/styles.js';
 import { resolveTarget } from '../../../src/analyzers/target-resolver.js';
 import { applySchema, insertFile, insertEntity, insertFinding } from '../../helpers/schema-mirror.js';
 
 describe('buildStylesReport', () => {
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initSqlJsSync(); });
   beforeEach(() => {
-    db = new Database(':memory:');
+    db = createTestDb();
     applySchema(db);
   });
 

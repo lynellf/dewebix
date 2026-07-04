@@ -21,7 +21,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import type { WxWrapperData } from '../rules/finding-schemas.js';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
@@ -109,7 +109,7 @@ function levelHazards(level: ClassifierLevel): string[] {
  *                 for the entity's file with a matching componentName.
  */
 export function classifyOne(
-  db: Database.Database,
+  db: Database,
   entityId: number,
 ): WrapperClassification | null {
   // Step 1: look up the entity.
@@ -155,7 +155,7 @@ export function classifyOne(
  * @returns  Array of classifications sorted by `entityId` (deterministic).
  *           Empty array if no WX-WRAPPER findings exist.
  */
-export function classifyAll(db: Database.Database): WrapperClassification[] {
+export function classifyAll(db: Database): WrapperClassification[] {
   // Step 1: collect all WX-WRAPPER findings.
   const wrapperFindings = db
     .prepare<[], { file_id: number; finding_id: string; data_json: string }>(
@@ -209,7 +209,7 @@ export function classifyAll(db: Database.Database): WrapperClassification[] {
  *   L3 — deferred in Phase 2 → returns 'unknown'
  */
 function classifyFromHeuristics(
-  db: Database.Database,
+  db: Database,
   fileId: number,
   entityId: string,
   heuristics: string[],
@@ -317,7 +317,7 @@ function classifyFromHeuristics(
  * matching "props" semantics for refactor).
  */
 function buildExternalContract(
-  db: Database.Database,
+  db: Database,
   fileId: number,
 ): { props: string[]; callbacks: string[] } {
   // WX-EVENT → props (handlerName)

@@ -3,18 +3,20 @@
  * Per docs/m2-analyzers-suite-completion/phase-3b-layout-analyzer.md §3b.3
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import Database from 'better-sqlite3';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { createTestDb, initSqlJsSync } from '../../../src/index/sqlite-adapter.js';
+import type { Database } from '../../../src/index/sqlite-adapter.js';
 import { buildLayoutModel } from '../../../src/analyzers/layout.js';
 import { resolveTarget } from '../../../src/analyzers/target-resolver.js';
 import { applySchema, insertFile, insertEntity, insertFinding } from '../../helpers/schema-mirror.js';
 import { SKIN_NUMERICS } from '../../../src/analyzers/skin-constants.js';
 
 describe('buildLayoutModel', () => {
-  let db: Database.Database;
+  let db: Database;
 
+  beforeAll(async () => { await initSqlJsSync(); });
   beforeEach(() => {
-    db = new Database(':memory:');
+    db = createTestDb();
     applySchema(db);
   });
 

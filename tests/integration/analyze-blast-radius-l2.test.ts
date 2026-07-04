@@ -11,7 +11,8 @@ import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import Database from 'better-sqlite3';
+import { initStore } from '../../src/index/store.js';
+import type { Database } from '../../src/index/sqlite-adapter.js';
 import { openStore } from '../../src/index/store.js';
 import { buildBlastRadius } from '../../src/analyzers/blast-radius.js';
 import { resolveTarget } from '../../src/analyzers/target-resolver.js';
@@ -19,9 +20,10 @@ import { resolveTarget } from '../../src/analyzers/target-resolver.js';
 describe('analyze-blast-radius-l2', () => {
   let tmpDir: string;
   let dbPath: string;
-  let db: Database.Database;
+  let db: Database;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    await initStore();
     // Create a temp sweep corpus with the L2 fixture files.
     tmpDir = mkdtempSync(join(tmpdir(), 'dewebix-blast-radius-'));
     const wrapperPath = join(tmpDir, 'registry-leaky-wrapper.jsx');
@@ -102,6 +104,7 @@ export const values = $$('orders').getValues();`,
     rmSync(tmpDir, { recursive: true, force: true });
   });
 
+  beforeAll(async () => { await initStore(); });
   beforeEach(() => {
     db = openStore(dbPath);
   });

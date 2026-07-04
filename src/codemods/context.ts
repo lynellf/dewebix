@@ -8,7 +8,7 @@
  * All database access is parameterised; no SQL interpolation in this file.
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import type { EntityKind } from '../index/types.js';
 
 // ─── Dossier types ────────────────────────────────────────────────────────────
@@ -97,7 +97,7 @@ export interface ProxyEndpoint {
  */
 export class CodemodContext {
   constructor(
-    private readonly db: Database.Database,
+    private readonly db: Database,
     private readonly repoRoot: string,
     public readonly verbose = false,
   ) {}

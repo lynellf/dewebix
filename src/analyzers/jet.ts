@@ -14,7 +14,7 @@
 
 import { readFileSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 
 export interface JetViewInfo {
   file: string;
@@ -71,7 +71,7 @@ function* walkDir(dir: string): Generator<string> {
 
 /** Build JetAnalysis from the index DB. Returns null if no jet_view entities exist. */
 function analyzeJetFromIndex(
-  db: Database.Database,
+  db: Database,
   rootDir: string,
 ): JetAnalysis | null {
   const rows = db
@@ -160,7 +160,7 @@ function tryParseJson(raw: string): Record<string, unknown> | null {
  * When `db` is provided and the index has `entities WHERE kind='jet_view'`,
  * builds the result from the index. Falls back to regex scanning otherwise.
  */
-export function analyzeJet(rootDir: string, db?: Database.Database): JetAnalysis {
+export function analyzeJet(rootDir: string, db?: Database): JetAnalysis {
   // Try index-aware path first.
   if (db) {
     try {

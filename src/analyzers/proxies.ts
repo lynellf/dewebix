@@ -11,7 +11,7 @@
  *   listEndpoints(db): ProxyEndpointTable[]
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../index/sqlite-adapter.js';
 import type { WxProxyDefData, WxProxyUrlData } from '../rules/finding-schemas.js';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
@@ -79,7 +79,7 @@ function inferMethod(operation: string): 'GET' | 'POST' | 'PUT' | 'DELETE' | nul
  *                   for this proxy name.
  */
 export function buildEndpointTable(
-  db: Database.Database,
+  db: Database,
   proxyName: string,
 ): ProxyEndpointTable | null {
   // Step 1: find WX-PROXY-DEF findings for this proxy name.
@@ -156,7 +156,7 @@ export function buildEndpointTable(
  * @returns  Array of ProxyEndpointTable, one per distinct proxy name.
  *           Sorted alphabetically by proxy name (deterministic).
  */
-export function listEndpoints(db: Database.Database): ProxyEndpointTable[] {
+export function listEndpoints(db: Database): ProxyEndpointTable[] {
   // Collect distinct proxy names from WX-PROXY-DEF findings.
   // NOTE: entity_id is NULL for proxy findings (no entity row); extract from data_json.
   const allProxyDefRows = db

@@ -6,10 +6,10 @@
  * Subsequent unit tests (3b/3c/3d/3e) import this helper.
  */
 
-import type Database from 'better-sqlite3';
+import type { Database } from '../../src/index/sqlite-adapter.js';
 
 /** Apply the full index schema to an in-memory database. */
-export function applySchema(db: Database.Database): void {
+export function applySchema(db: Database): void {
   db.exec(`
     CREATE TABLE files (
       id         INTEGER PRIMARY KEY,
@@ -74,7 +74,7 @@ export function applySchema(db: Database.Database): void {
 
 /** Insert a file row. Returns the new file id. */
 export function insertFile(
-  db: Database.Database,
+  db: Database,
   path: string,
   lang: string = 'jsx',
 ): number {
@@ -89,7 +89,7 @@ export function insertFile(
 
 /** Insert an entity row. Returns the new entity id. */
 export function insertEntity(
-  db: Database.Database,
+  db: Database,
   kind: string,
   name: string,
   fileId: number,
@@ -105,7 +105,7 @@ export function insertEntity(
 
 /** Insert a finding row. Convenience wrapper that serialises dataJson and provides defaults. */
 export function insertFinding(
-  db: Database.Database,
+  db: Database,
   findingId: string,
   rule: string,
   fileId: number,
