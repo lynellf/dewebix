@@ -3,14 +3,18 @@
  * Per m5-stretch.md §5 Task M5.3
  *
  * Reads config-level `id:` and `label:` values from the index.
+ * When an index DB exists at `.dewebix/index.db`, reads entities table
+ * for `kind IN ('view','widget_id')`.
+ * Otherwise falls back to regex-based scanning.
  * Emits Playwright spec stubs with test.skip() calls.
  * Does NOT run tests.
  */
 
-import { readFileSync, statSync, readdirSync } from 'node:fs';
+import { readFileSync, statSync, readdirSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
-import { writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { Command } from 'commander';
+import type Database from 'better-sqlite3';
+import { openStore } from '../index/store.js';
 
 export interface ParityStub {
   testName: string;
@@ -24,6 +28,7 @@ export interface ParityOptions {
   rootDir?: string;
   outDir?: string;
   format?: 'playwright' | 'jest';
+  db?: Database.Database;
 }
 
 const ID_PATTERN = /\bid\s*:\s*['"]([^'"]+)['"]/g;
@@ -52,7 +57,63 @@ function* walkDir(dir: string): Generator<string> {
   }
 }
 
-export function scanForIdsAndLabels(rootDir: string): ParityStub[] {
+/**
+ * Collect stubs from the index DB (index-aware path).
+ * Returns stubs for entities of kind 'view' or 'widget_id'.
+ */
+function collectStubsFromIndex(db: Database.Database): ParityStub[] {
+  const stubs: ParityStub[] = [];
+
+  const rows = db
+    .prepare<[], {
+      name: string;
+      file_id: number;
+      data_json: string;
+      file_path: string;
+    }>(
+      `SELECT e.name, e.file_id, e.data_json, f.path AS file_path
+       FROM entities e
+       JOIN files f ON e.file_id = f.id
+       WHERE e.kind IN ('view', 'widget_id')`,
+    )
+    .all() as Array<{
+      name: string;
+      file_id: number;
+      data_json: string;
+      file_path: string;
+    }>;
+
+  for (const row of rows) {
+    const data = tryParseJson(row.data_json);
+    const id = (data?.['id'] as string | undefined) ?? row.name;
+    const label = data?.['label'] as string | undefined;
+
+    stubs.push({
+      testName: `widget-${id}`,
+      id,
+      label,
+      file: row.file_path,
+      line: 0,
+    });
+  }
+
+  return stubs;
+}
+
+function tryParseJson(raw: string): Record<string, unknown> | null {
+  try {
+    const v = JSON.parse(raw);
+    if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Record<string, unknown>;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Collect stubs by regex scanning (fallback when no index exists).
+ */
+function collectStubsFromScan(rootDir: string): ParityStub[] {
   const stubs: ParityStub[] = [];
 
   for (const file of walkDir(rootDir)) {
@@ -86,6 +147,21 @@ export function scanForIdsAndLabels(rootDir: string): ParityStub[] {
     seen.add(s.testName);
     return true;
   });
+}
+
+/**
+ * Collect parity stubs.
+ * Index-aware when db is provided; falls back to regex scanning otherwise.
+ */
+export function collectStubs(rootDir: string, db?: Database.Database): ParityStub[] {
+  if (db) {
+    try {
+      return collectStubsFromIndex(db);
+    } catch {
+      // Fall through to regex scan
+    }
+  }
+  return collectStubsFromScan(rootDir);
 }
 
 export function emitPlaywrightStubs(stubs: ParityStub[], outDir: string): string[] {
@@ -159,6 +235,7 @@ export function buildParityCommand(_program: Command): Command {
       try {
         const outDir = (opts.out as string) ?? 'tests/parity';
         const rootDir = (opts.root as string) ?? 'src';
+        const cwd = (opts['cwd'] as string | undefined) ?? process.cwd();
 
         if (!opts['emit-stubs']) {
           console.log(
@@ -173,8 +250,23 @@ export function buildParityCommand(_program: Command): Command {
           process.exit(2);
         }
 
-        const stubs = scanForIdsAndLabels(rootDir);
+        // Try to open index DB (index-aware path).
+        let db: Database.Database | undefined;
+        let indexMode = false;
+        const dbPath = join(cwd, '.dewebix', 'index.db');
+        if (existsSync(dbPath)) {
+          try {
+            db = openStore(dbPath);
+            indexMode = true;
+          } catch {
+            // Fall back to regex scan
+          }
+        }
+
+        const stubs = collectStubs(rootDir, db);
         const files = emitPlaywrightStubs(stubs, outDir);
+
+        if (db) db.close();
 
         console.log(
           JSON.stringify({
@@ -182,6 +274,7 @@ export function buildParityCommand(_program: Command): Command {
             count: stubs.length,
             files,
             outDir,
+            mode: indexMode ? 'index-aware' : 'regex-fallback',
             note: 'Tests are skipped by default — remove test.skip() after review',
             generatedAt: new Date().toISOString(),
           }, null, 2),

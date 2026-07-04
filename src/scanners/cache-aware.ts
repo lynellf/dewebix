@@ -4,7 +4,14 @@
  *
  * Phase 4 end state: walking a repo classifies every file as
  * `parseable-ast | parseable-css | non-parseable`, applies the hash-cache,
- * and skips unchanged files. No rule visitors yet (Phase 5).
+ * and skips unchanged files. Rule visitors run in Phase 5.
+ *
+ * Phase 5 carry-forward (R19 fix):
+ * CSS findings are stored in the hash cache alongside file hashes so that
+ * WX-CSS-SELECTOR rule visitors can retrieve them on cache hits without
+ * re-scanning the file. The hash cache format is extended with a top-level
+ * `cssFindings` map (v2 format). On a cache hit for a CSS file, the
+ * disposition's `cssFindings` field is populated from the cache.
  *
  * Key design decisions (from plan):
  * - Hash-cache is read once at start; written once at end (atomically).
@@ -12,12 +19,14 @@
  * - Deleted files are pruned from the cache.
  * - Legacy files (parse-error, binary, oversize) are never cached.
  * - `walkSync` is used in Phase 4; async `walk` is a Phase 6 stub.
+ *
+ * See: `.okf/workflows/phase5-css-cache-findings.md`
  */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
-import { readHashCache } from '../index/hash-cache.js';
+import { readHashCache, readCssFindingsCache, writeCssFindingsCache, type CssFindingEntry } from '../index/hash-cache.js';
 import type { RepoPath } from '../util/paths.js';
 import { parseSource } from './parser.js';
 import type { ParseResult } from './parser.js';
@@ -108,8 +117,9 @@ export function scanWithCacheSync(opts: CacheAwareOptions): CacheAwareResult {
     walkFn = walkSync,
   } = opts;
 
-  // 1. Read existing hash cache (if any).
+  // 1. Read existing hash cache and CSS findings cache (if any).
   const oldCache = readHashCache(cachePath);
+  const oldCssFindings = readCssFindingsCache(cachePath);
 
   // 2. Walk the tree.
   const walkConfig = {
@@ -120,6 +130,7 @@ export function scanWithCacheSync(opts: CacheAwareOptions): CacheAwareResult {
 
   const dispositions: FileDisposition[] = [];
   const newHashes = new Map<string, string>();
+  const newCssFindings = new Map<string, CssFindingEntry[]>();
   let totalMs = 0;
 
   for (const file of walkResult.files) {
@@ -136,8 +147,8 @@ export function scanWithCacheSync(opts: CacheAwareOptions): CacheAwareResult {
     }
 
     if (isCssExt(ext)) {
-      // CSS file — scan with css-scanner.
-      const cssResult = scanCssFile(file, oldCache, newHashes);
+      // CSS file — scan with css-scanner (or retrieve from cache on hit).
+      const cssResult = scanCssFile(file, oldCache, oldCssFindings, newHashes, newCssFindings);
       dispositions.push(cssResult);
     } else if (isParseableExt(ext)) {
       // Parseable JS/TS/JSX/TSX file.
@@ -184,9 +195,15 @@ export function scanWithCacheSync(opts: CacheAwareOptions): CacheAwareResult {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       cachePath,
-      JSON.stringify({ v: 1, hashes: Object.fromEntries(finalCache) }, null, 2) + '\n',
+      JSON.stringify({ v: 2, hashes: Object.fromEntries(finalCache) }, null, 2) + '\n',
       'utf-8',
     );
+    cacheWritten = true;
+  }
+
+  // Write CSS findings cache (Phase 5 carry-forward: R19 fix).
+  if (newCssFindings.size > 0) {
+    writeCssFindingsCache(newCssFindings, cachePath);
     cacheWritten = true;
   }
 
@@ -250,15 +267,31 @@ function classifyLegacy(filePath: string): LegacySkipReason {
   }
 }
 
+/** Accumulated new CSS findings for this walk. */
 /** Scan a single CSS file. */
 function scanCssFile(
   file: RepoPath,
   oldCache: Map<string, string>,
+  oldCssFindings: Map<string, CssFindingEntry[]>,
   newHashes: Map<string, string>,
+  newCssFindings: Map<string, CssFindingEntry[]>,
 ): FileDisposition {
   const hash = sha256Sync(file.absolute);
 
   if (oldCache.get(file.relative) === hash) {
+    // Cache hit: retrieve CSS findings from the CSS findings cache (R19 fix).
+    const cachedFindings = oldCssFindings.get(file.relative);
+    if (cachedFindings != null) {
+      const cssFindings: CssFinding[] = cachedFindings.map((e) => ({
+        selector: e.selector,
+        line: e.line,
+        column: e.column,
+        confidence: e.confidence as 'low',
+        rule: 'pending-rule' as const,
+        snippet: e.snippet,
+      }));
+      return { file, status: 'cached', hash, cssFindings, durationMs: 0 };
+    }
     return { file, status: 'cached', hash, durationMs: 0 };
   }
 
@@ -267,6 +300,20 @@ function scanCssFile(
   const result = scanCss(source, file.relative);
 
   newHashes.set(file.relative, hash);
+
+  // Store CSS findings in the findings cache for future cache hits.
+  if (result.findings.length > 0) {
+    newCssFindings.set(
+      file.relative,
+      result.findings.map((f) => ({
+        selector: f.selector,
+        line: f.line,
+        column: f.column,
+        confidence: f.confidence as 'low' | 'medium' | 'high',
+        snippet: f.snippet,
+      })),
+    );
+  }
 
   return {
     file,

@@ -9,6 +9,7 @@
 
 import { readFileSync } from 'node:fs';
 import type { FileChange } from './manifest.js';
+import type { CodemodContext } from './context.js';
 
 export type IdsMode = 'shim' | 'registry';
 
@@ -22,13 +23,20 @@ export interface IdsOptions {
   filePaths: string[];
   outDir?: string;
   dryRun?: boolean;
+  /** Optional codemod context — when present, checks WX-ID-DEF before rewriting. */
+  ctx?: CodemodContext;
 }
 
-/** Rewrite a single file */
+/**
+ * Rewrite a single file.
+ * When `ctx` is provided, checks for WX-ID-DEF evidence before rewriting
+ * a $$() call — leaves a TODO if the id is defined in a wrapper.
+ */
 export function rewriteIdsInFile(
   content: string,
   filePath: string,
   mode: IdsMode,
+  ctx?: CodemodContext,
 ): { content: string; changes: string[] } {
   const changes: string[] = [];
   const lines = content.split('\n');
@@ -39,8 +47,27 @@ export function rewriteIdsInFile(
 
     const full = match[0];
     const quoted = match[1];
-    // Extract the id between the quotes
     const id = quoted.slice(1, -1);
+
+    // When ctx is present, check if this id is defined in a wrapper.
+    // If so, leave a TODO marker instead of rewriting.
+    if (ctx) {
+      const findings = ctx.getFindingsForFile(filePath, 'WX-ID-DEF');
+      const wrapperEvidence = findings.find(
+        (f) => (f.dataJson ? JSON.parse(f.dataJson)['id'] === id : false),
+      );
+      if (wrapperEvidence) {
+        changes.push(
+          `${filePath}:${idx + 1}: ${full} skipped — WX-ID-DEF evidence in wrapper: ${wrapperEvidence.findingId}`,
+        );
+        const replaced = line.replace(
+          full,
+          `/* DEWEBIX-TODO[WX-ID-REF:${id}] ${full} — wrapper id, manual review needed */`,
+        );
+        return replaced;
+      }
+    }
+
     const newExpr = mode === 'shim' ? `getWidget("${id}")` : `WIDGET_REGISTRY["${id}"]`;
     const replaced = line.replace(full, newExpr);
     changes.push(`${filePath}:${idx + 1}: replaced \`${full}\` → \`${newExpr}\``);
@@ -117,10 +144,11 @@ ${entries}
 
 /** Process all files */
 export function processIds(opts: IdsOptions): FileChange[] {
+  const { mode, filePaths, ctx } = opts;
   const changes: FileChange[] = [];
   const foundIds = new Set<string>();
 
-  for (const file of opts.filePaths) {
+  for (const file of filePaths) {
     let content: string;
     try {
       content = readFileSync(file, 'utf-8');
@@ -128,7 +156,7 @@ export function processIds(opts: IdsOptions): FileChange[] {
       continue;
     }
 
-    const { content: newContent, changes: fileChanges } = rewriteIdsInFile(content, file, opts.mode);
+    const { content: newContent, changes: fileChanges } = rewriteIdsInFile(content, file, mode, ctx);
     changes.push({ path: file, action: 'modify', diff: newContent });
     changes.push({ path: file, action: 'skip', reason: `Rewrote ${fileChanges.length} sites` });
 
@@ -143,7 +171,7 @@ export function processIds(opts: IdsOptions): FileChange[] {
   }
 
   // Generate shim or registry file
-  if (opts.mode === 'shim') {
+  if (mode === 'shim') {
     changes.push(generateShimFile());
   } else {
     changes.push(generateRegistryFile([...foundIds]));

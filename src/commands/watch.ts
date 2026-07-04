@@ -3,6 +3,7 @@
  * Per m5-stretch.md §5 Task M5.1
  *
  * Uses Node's built-in fs.watch (cross-platform; chokidar deferred).
+ * On startup: runs full sweep.
  * On change: runs incremental sweep (re-uses existing index).
  */
 
@@ -11,6 +12,7 @@ import { statSync, readFileSync } from 'node:fs';
 import { setTimeout, clearTimeout } from 'timers';
 import { createHash } from 'node:crypto';
 import { Command } from 'commander';
+import { runSweep } from './sweep.js';
 
 interface WatchEntry {
   path: string;
@@ -123,6 +125,7 @@ export function buildWatchCommand(_program: Command): Command {
     .action((opts: Record<string, unknown>) => {
       const dir = (opts.dir as string) ?? 'src';
       const quiet = opts.quiet as boolean;
+      const cwd = (opts['cwd'] as string | undefined) ?? process.cwd();
 
       if (quiet) {
         // Suppress all output
@@ -132,21 +135,51 @@ export function buildWatchCommand(_program: Command): Command {
         console.error(`[dewebix:watch] Press Ctrl+C to stop`);
       }
 
+      // Run initial full sweep on startup.
+      if (!quiet) console.error('[dewebix:watch] Running initial sweep...');
+      try {
+        const initial = runSweep({ cwd, incremental: false, verbose: false });
+        if (!quiet) {
+          console.error(
+            `[dewebix:watch] Initial sweep: ${initial.filesScanned} files, ${initial.findingsWritten} findings (${Math.round(initial.totalMs)}ms)`,
+          );
+        }
+        console.log(
+          JSON.stringify({
+            event: 'sweep-complete',
+            filesScanned: initial.filesScanned,
+            findingsWritten: initial.findingsWritten,
+            totalMs: Math.round(initial.totalMs),
+          }),
+        );
+      } catch (err) {
+        console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
+        process.exit(4);
+      }
+
       const w = watchDir(
         dir,
         (changed, kind) => {
           if (!quiet) {
             console.error(`[dewebix:watch] ${kind}: ${changed}`);
           }
-          // Placeholder: incremental sweep would run here (requires M2/M3 index)
-          console.log(
-            JSON.stringify({
-              event: 'file-change',
-              kind,
-              path: changed,
-              note: 'Incremental sweep requires M2 index — run dewebix sweep first',
-            }),
-          );
+
+          // Run incremental sweep on file change.
+          try {
+            const result = runSweep({ cwd, incremental: true, verbose: false });
+            console.log(
+              JSON.stringify({
+                event: 'sweep-complete',
+                kind,
+                path: changed,
+                filesScanned: result.filesScanned,
+                findingsWritten: result.findingsWritten,
+                totalMs: Math.round(result.totalMs),
+              }),
+            );
+          } catch (err) {
+            console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
+          }
         },
         (err) => {
           console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: err.message } }));

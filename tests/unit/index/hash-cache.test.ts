@@ -90,7 +90,7 @@ describe('writeHashCache()', () => {
     writeHashCache(cache, path);
     const raw = readFileSync(path, 'utf-8');
     const data = JSON.parse(raw);
-    expect(data.v).toBe(1);
+    expect(data.v).toBe(2);
     expect(data.hashes['src/a.js']).toBe('abc');
     expect(data.hashes['src/b.js']).toBe('def');
   });

@@ -9,6 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { gate, gatingError, GatingDecision } from './gating.js';
 import { createManifest, type CodemodKind, type FileChange, type CodemodManifest } from './manifest.js';
 import { wrapWithGeneratedHeader } from './recast-print.js';
+import type { CodemodContext } from './context.js';
 
 export interface RunOptions {
   dryRun?: boolean;
@@ -16,6 +17,8 @@ export interface RunOptions {
   cwd?: string;
   version?: string;
   codemod?: CodemodKind;
+  /** Optional codemod context. */
+  ctx?: CodemodContext;
 }
 
 export interface RunResult {

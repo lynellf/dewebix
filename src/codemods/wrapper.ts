@@ -14,8 +14,9 @@
 
 
 import type { FileChange } from './manifest.js';
+import type { CodemodContext, WrapperLevel } from './context.js';
 
-export type WrapperLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'unknown';
+export type { WrapperLevel };
 
 export interface WrapperFinding {
   entityId: string;
@@ -32,6 +33,8 @@ export interface WrapperOptions {
   componentFile?: string; // The scaffold component to render
   force?: boolean;
   dryRun?: boolean;
+  /** Optional codemod context for level derivation and blast-radius lookup. */
+  ctx?: CodemodContext;
 }
 
 /** Wrapper codemod result */
@@ -43,19 +46,51 @@ export interface WrapperResult {
 }
 
 /** Main wrapper codemod function */
-export function refactorWrapper(opts: WrapperOptions, finding?: WrapperFinding): WrapperResult {
-  const { entityId, level, force = false } = opts;
+export function refactorWrapper(
+  opts: WrapperOptions,
+  finding?: WrapperFinding,
+): WrapperResult {
+  const { entityId, force = false, ctx } = opts;
 
-  // Gate: L2/L3 require --force
+  // Derive level from context if not provided and ctx is available.
+  let level: WrapperLevel = opts.level;
+  if (ctx && (level === 'unknown' || level === undefined)) {
+    const derived = ctx.getWrapperLevel(entityId);
+    if (derived) {
+      level = derived.level;
+      if (ctx.verbose) {
+        console.error(`[refactor:wrapper] derived level ${level} from context for ${entityId}`);
+      }
+    }
+  }
+
+  // Gate: L2/L3 require --force.
+  // When ctx is available, fetch real blast-radius.
   if ((level === 'L2' || level === 'L3') && !force) {
+    let blastRadiusSummary = finding?.blastRadius?.join(', ') ?? 'unknown';
+    if (ctx) {
+      const dossier = ctx.getDossier(entityId);
+      if (dossier) {
+        const radius = ctx.getBlastRadius(dossier.entityId, 3);
+        blastRadiusSummary = radius.join(', ');
+      }
+    }
     const reason = `${level} wrapper "${entityId}" has blast radius. Pass --force to override.`;
-    const blastRadiusSummary = finding?.blastRadius?.join(', ') ?? 'unknown';
     return {
       changes: [],
       refused: true,
       reason,
       blastRadiusSummary,
     };
+  }
+
+  // When --force is used on L2/L3, print blast-radius summary.
+  if (ctx && (level === 'L2' || level === 'L3') && force) {
+    const dossier = ctx.getDossier(entityId);
+    if (dossier) {
+      const radius = ctx.getBlastRadius(dossier.entityId, 3);
+      console.error(`[refactor:wrapper] blast radius (depth=3): ${radius.length} entities: ${radius.join(', ') || 'none'}`);
+    }
   }
 
   const changes: FileChange[] = [];

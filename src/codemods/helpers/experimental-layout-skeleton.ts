@@ -4,20 +4,26 @@
  *
  * ALWAYS guarded: produces a skeleton file but does NOT delete original.
  * Marked experimental in header.
+ *
+ * When `ctx` is provided, reads WX-LAYOUT findings from the index to
+ * reconstruct rows/cols as concrete JSX children instead of a generic Box.
  */
 
 import { readFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import type { FileChange } from '../manifest.js';
+import type { CodemodContext } from '../context.js';
 
 export interface LayoutSkeletonOptions {
   sourceFile: string;
   dryRun?: boolean;
+  /** Optional codemod context — when provided, reads WX-LAYOUT findings. */
+  ctx?: CodemodContext;
 }
 
 /** Generate experimental React skeleton for a layout component */
 export function generateLayoutSkeleton(opts: LayoutSkeletonOptions): FileChange[] {
-  const { sourceFile } = opts;
+  const { sourceFile, ctx } = opts;
 
   const dir = dirname(sourceFile);
   const ext = sourceFile.slice(sourceFile.lastIndexOf('.'));
@@ -31,11 +37,51 @@ export function generateLayoutSkeleton(opts: LayoutSkeletonOptions): FileChange[
     return [{ path: skeletonPath, action: 'skip', reason: `Cannot read source: ${sourceFile}` }];
   }
 
-  // Parse out view configuration for skeleton hints
+  // Parse out view configuration for skeleton hints.
   const viewType = inferViewType(content);
-  const skeletonContent = generateSkeletonContent(base, viewType, sourceFile);
+
+  // When ctx is present, try to read WX-LAYOUT findings to produce concrete children.
+  let layoutRows: string[] | undefined;
+  if (ctx) {
+    layoutRows = deriveLayoutRowsFromContext(sourceFile, ctx);
+  }
+
+  const skeletonContent = generateSkeletonContent(base, viewType, sourceFile, layoutRows);
 
   return [{ path: skeletonPath, action: 'create', diff: skeletonContent }];
+}
+
+/**
+ * Derive layout rows/cols from WX-LAYOUT findings in the index.
+ * Returns an array of child JSX strings, or undefined if no WX-LAYOUT data found.
+ */
+function deriveLayoutRowsFromContext(
+  sourceFile: string,
+  ctx: CodemodContext,
+): string[] | undefined {
+  try {
+    const findings = ctx.getFindingsForFile(sourceFile, 'WX-LAYOUT');
+    if (findings.length === 0) return undefined;
+
+    const rows: string[] = [];
+    for (const f of findings) {
+      const data = f.dataJson ? JSON.parse(f.dataJson) : {};
+      const type = (data['type'] as string | undefined) ?? 'box';
+      const selector = (data['selector'] as string | undefined) ?? '';
+
+      if (type === 'rows' || type === 'cols') {
+        rows.push(`        {/* WX-LAYOUT: ${type} — ${selector} */}`);
+        rows.push(`        <${type === 'rows' ? 'div' : 'div'} data-webix-${type} />`);
+      } else {
+        rows.push(`        {/* WX-LAYOUT: ${type} — ${selector} */}`);
+        rows.push(`        <div data-webix-layout="${type}" />`);
+      }
+    }
+
+    return rows.length > 0 ? rows : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function inferViewType(content: string): string {
@@ -61,7 +107,12 @@ function inferViewType(content: string): string {
   return 'view';
 }
 
-function generateSkeletonContent(baseName: string, viewType: string, sourcePath: string): string {
+function generateSkeletonContent(
+  baseName: string,
+  viewType: string,
+  sourcePath: string,
+  layoutRows?: string[],
+): string {
   const componentName = baseName
     .split(/[-_]/)
     .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
@@ -84,6 +135,16 @@ function generateSkeletonContent(baseName: string, viewType: string, sourcePath:
   };
 
   const LayoutComponent = layoutParts[viewType] ?? 'Box';
+
+  // If WX-LAYOUT findings are available, render concrete children.
+  const childrenBlock = layoutRows && layoutRows.length > 0
+    ? layoutRows.map((r) => r).join('\n')
+    : `      {/* TODO: Map Webix rows/cols to React layout children */}
+      {children ?? (
+        <span style={{ opacity: 0.5, fontSize: '0.75rem' }}>
+          [EXPERIMENTAL SKELETON — replace with React layout]
+        </span>
+      )}`;
 
   return `/**
  * @experimental by dewebix 0.1.0
@@ -109,12 +170,7 @@ export function ${componentName}Layout({ children, className }: ${componentName}
       data-source="${sourcePath}"
       className={className}
     >
-      {/* TODO: Map Webix rows/cols to React layout children */}
-      {children ?? (
-        <span style={{ opacity: 0.5, fontSize: '0.75rem' }}>
-          [EXPERIMENTAL SKELETON — replace with React layout]
-        </span>
-      )}
+${childrenBlock}
     </div>
   );
 }

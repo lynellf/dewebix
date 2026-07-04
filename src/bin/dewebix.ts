@@ -23,6 +23,7 @@ import { buildAnalyzeCommand } from '../commands/analyze.js';
 import { buildBriefCommand } from '../commands/brief.js';
 import { buildExplainCommand } from '../commands/explain.js';
 import { buildHelpJsonCommand } from '../commands/help-json.js';
+import { runSweep } from '../commands/sweep.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageJson = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf-8'));
@@ -78,17 +79,35 @@ program
   .command('sweep')
   .description('Build or refresh the Webix usage index')
   .option('--incremental', 'Only scan changed files since last sweep')
-  .action(() => {
-    console.error(
-      JSON.stringify({
-        error: {
-          code: 'E_NOT_IMPLEMENTED_M1',
-          message: 'sweep command not yet implemented',
-          hint: 'This command is implemented in Phases 4 and 6',
-        },
-      }),
-    );
-    process.exit(1);
+  .option('--verbose', 'Print verbose output')
+  .action((opts: Record<string, unknown>) => {
+    try {
+      const cwd = (opts['cwd'] as string | undefined) ?? process.cwd();
+      const summary = runSweep({
+        cwd,
+        incremental: opts['incremental'] as boolean | undefined,
+        verbose: opts['verbose'] as boolean | undefined,
+      });
+      console.log(
+        JSON.stringify(
+          {
+            action: 'sweep-complete',
+            filesScanned: summary.filesScanned,
+            filesCached: summary.filesCached,
+            filesParsed: summary.filesParsed,
+            findingsWritten: summary.findingsWritten,
+            totalMs: Math.round(summary.totalMs),
+            note: 'Index written to .dewebix/index.db',
+          },
+          null,
+          2,
+        ),
+      );
+      process.exit(0);
+    } catch (err) {
+      console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
+      process.exit(4);
+    }
   });
 
 program

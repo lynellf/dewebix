@@ -4,6 +4,7 @@
  */
 
 import { Command } from 'commander';
+import { join } from 'node:path';
 import { runCodemod, printManifest } from '../codemods/run.js';
 import { scaffoldCodemod } from '../codemods/scaffold.js';
 import { processIds } from '../codemods/ids.js';
@@ -15,8 +16,26 @@ import { extractDataFetch } from '../codemods/helpers/extract-data-fetch.js';
 import { extractEventHandlers } from '../codemods/helpers/extract-event-handlers.js';
 import { removeDeadWebixImports } from '../codemods/helpers/remove-dead-webix-imports.js';
 import { generateLayoutSkeleton } from '../codemods/helpers/experimental-layout-skeleton.js';
+import { openStore } from '../index/store.js';
+import { CodemodContext } from '../codemods/context.js';
 
 const VERSION = '0.1.0';
+
+/**
+ * Build (or pass through) a CodemodContext.
+ * Opens an in-memory SQLite DB at `.dewebix/index.db` if no existing context is provided.
+ */
+function resolveContext(cwd: string): CodemodContext | null {
+  try {
+    const dbPath = join(cwd, '.dewebix', 'index.db');
+    const db = openStore(dbPath);
+    const verbose = process.env['DEWEBIX_VERBOSE'] === '1';
+    return new CodemodContext(db, cwd, verbose);
+  } catch {
+    // Index does not exist — fall back to no context (back-compat).
+    return null;
+  }
+}
 
 function makeRefactorCmd(name: string, desc: string, builder: (cmd: Command) => Command): Command {
   const sub = new Command(name);
@@ -36,18 +55,31 @@ export function buildRefactorCommand(_program: Command): Command {
       .option('--dry-run', 'Show diff without writing', false)
       .option('--write', 'Actually write files')
       .action(async (entity: string, opts: Record<string, unknown>) => {
+        const cwd = (opts['cwd'] as string) ?? process.cwd();
+        const ctx = resolveContext(cwd);
         try {
-          const changes = await scaffoldCodemod({ entityId: entity, outDir: opts.out as string }, !opts.write);
+          const changes = await scaffoldCodemod(
+            { entityId: entity, outDir: opts.out as string, ctx: ctx ?? undefined },
+            ctx ?? undefined,
+            !opts.write,
+          );
           const result = await runCodemod(changes, {
             dryRun: !opts.write,
             version: VERSION,
             codemod: 'refactor/scaffold',
+            ctx: ctx ?? undefined,
           });
           printManifest(result.manifest);
           process.exit(result.gating?.allowed === false ? 1 : 0);
         } catch (err) {
           console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
           process.exit(4);
+        } finally {
+          if (ctx) {
+            try {
+              (ctx as unknown as { db: { close: () => void } }).db.close();
+            } catch { /* ignore */ }
+          }
         }
       });
     return cmd;
@@ -62,21 +94,31 @@ export function buildRefactorCommand(_program: Command): Command {
       .option('--dry-run', 'Show diff without writing', false)
       .option('--write', 'Actually write files')
       .action(async (paths: string[], opts: Record<string, unknown>) => {
+        const cwd = (opts['cwd'] as string) ?? process.cwd();
+        const ctx = resolveContext(cwd);
         try {
           const changes = processIds({
             mode: (opts.mode as 'shim' | 'registry') ?? 'shim',
             filePaths: paths,
+            ctx: ctx ?? undefined,
           });
           const result = await runCodemod(changes, {
             dryRun: !opts.write,
             version: VERSION,
             codemod: 'refactor/ids',
+            ctx: ctx ?? undefined,
           });
           printManifest(result.manifest);
           process.exit(result.gating?.allowed === false ? 1 : 0);
         } catch (err) {
           console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
           process.exit(4);
+        } finally {
+          if (ctx) {
+            try {
+              (ctx as unknown as { db: { close: () => void } }).db.close();
+            } catch { /* ignore */ }
+          }
         }
       });
     return cmd;
@@ -92,27 +134,40 @@ export function buildRefactorCommand(_program: Command): Command {
       .option('--write', 'Actually write files')
       .option('--endpoints <json>', 'JSON array of {operation,url}')
       .action(async (name: string, opts: Record<string, unknown>) => {
+        const cwd = (opts['cwd'] as string) ?? process.cwd();
+        const ctx = resolveContext(cwd);
         try {
           let endpoints: Array<{ operation: string; url: string }> = [];
           if (opts.endpoints) {
             try { endpoints = JSON.parse(opts.endpoints as string); } catch { /* ignore malformed JSON */ }
           }
-          const changes = generateProxyModule({
-            name,
-            entityId: `proxy:${name}`,
-            endpoints,
-            outDir: opts.out as string,
-          });
+          const changes = generateProxyModule(
+            {
+              name,
+              entityId: `proxy:${name}`,
+              endpoints,
+              outDir: opts.out as string,
+              ctx: ctx ?? undefined,
+            },
+            ctx ?? undefined,
+          );
           const result = await runCodemod(changes, {
             dryRun: !opts.write,
             version: VERSION,
             codemod: 'refactor/proxy',
+            ctx: ctx ?? undefined,
           });
           printManifest(result.manifest);
           process.exit(result.gating?.allowed === false ? 1 : 0);
         } catch (err) {
           console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
           process.exit(4);
+        } finally {
+          if (ctx) {
+            try {
+              (ctx as unknown as { db: { close: () => void } }).db.close();
+            } catch { /* ignore */ }
+          }
         }
       });
     return cmd;
@@ -126,18 +181,31 @@ export function buildRefactorCommand(_program: Command): Command {
       .option('--dry-run', 'Show diff without writing', false)
       .option('--write', 'Actually write files')
       .action(async (paths: string[], opts: Record<string, unknown>) => {
+        const cwd = (opts['cwd'] as string) ?? process.cwd();
+        const ctx = resolveContext(cwd);
         try {
-          const changes = processTemplates({ filePaths: paths });
+          const changes = processTemplates(
+            { filePaths: paths, ctx: ctx ?? undefined },
+            undefined,
+            ctx ?? undefined,
+          );
           const result = await runCodemod(changes, {
             dryRun: !opts.write,
             version: VERSION,
             codemod: 'refactor/template',
+            ctx: ctx ?? undefined,
           });
           printManifest(result.manifest);
           process.exit(result.gating?.allowed === false ? 1 : 0);
         } catch (err) {
           console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
           process.exit(4);
+        } finally {
+          if (ctx) {
+            try {
+              (ctx as unknown as { db: { close: () => void } }).db.close();
+            } catch { /* ignore */ }
+          }
         }
       });
     return cmd;
@@ -154,6 +222,8 @@ export function buildRefactorCommand(_program: Command): Command {
       .option('--dry-run', 'Show diff without writing', false)
       .option('--write', 'Actually write files')
       .action(async (entity: string, opts: Record<string, unknown>) => {
+        const cwd = (opts['cwd'] as string) ?? process.cwd();
+        const ctx = resolveContext(cwd);
         try {
           const { parseWrapperLevel } = await import('../codemods/wrapper.js');
           const level = parseWrapperLevel(opts.level as string);
@@ -162,6 +232,7 @@ export function buildRefactorCommand(_program: Command): Command {
             level,
             componentFile: opts.component as string | undefined,
             force: opts.force as boolean,
+            ctx: ctx ?? undefined,
           });
 
           if (refused) {
@@ -173,12 +244,19 @@ export function buildRefactorCommand(_program: Command): Command {
             dryRun: !opts.write,
             version: VERSION,
             codemod: 'refactor/wrapper',
+            ctx: ctx ?? undefined,
           });
           printManifest(result.manifest);
           process.exit(result.gating?.allowed === false ? 1 : 0);
         } catch (err) {
           console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
           process.exit(4);
+        } finally {
+          if (ctx) {
+            try {
+              (ctx as unknown as { db: { close: () => void } }).db.close();
+            } catch { /* ignore */ }
+          }
         }
       });
     return cmd;
