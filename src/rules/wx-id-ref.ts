@@ -14,7 +14,7 @@
  * the full member access chain including property reads (`_.$view` etc.).
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from './traverse.js';
 
 import { emitFinding } from './emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from './types.js';

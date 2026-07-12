@@ -10,7 +10,7 @@
  * Recurses one level into the children to capture immediate child count.
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from './traverse.js';
 import { emitFinding } from './emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from './types.js';
 import type { ObjectProperty } from '@babel/types';

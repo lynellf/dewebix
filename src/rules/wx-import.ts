@@ -8,7 +8,7 @@
  * - `window.webix`            (global reference without import)
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from './traverse.js';
 import { emitFinding } from './emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from './types.js';
 import type { ImportDeclaration, CallExpression } from '@babel/types';

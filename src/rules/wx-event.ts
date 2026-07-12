@@ -15,7 +15,7 @@
  * eventName → { filePath, spanStart, spanEnd } so WX-EVENT-HANDLER can read it.
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from './traverse.js';
 import { emitFinding } from './emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from './types.js';
 import type { ObjectExpression, ObjectProperty, ObjectMethod, FunctionExpression } from '@babel/types';

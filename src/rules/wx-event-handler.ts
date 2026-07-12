@@ -7,7 +7,7 @@
  * the blast radius of each event.
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from './traverse.js';
 import { emitFinding } from './emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from './types.js';
 import type { Identifier, BlockStatement, FunctionExpression as BabelFunctionExpression, ArrowFunctionExpression as BabelArrowFunctionExpression, ObjectMethod as BabelObjectMethod } from '@babel/types';

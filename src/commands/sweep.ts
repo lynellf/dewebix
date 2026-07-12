@@ -15,6 +15,7 @@
 
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
 import { loadConfig } from '../config/loader.js';
 import { openStore } from '../index/store.js';
 import type { Database } from '../index/sqlite-adapter.js';
@@ -22,6 +23,7 @@ import { scanWithCacheSync, type FileDisposition } from '../scanners/cache-aware
 import { runRulesOnFile } from '../rules/run.js';
 import type { Finding } from '../rules/types.js';
 import type { Confidence } from '../index/types.js';
+import type { EntityKind } from '../index/types.js';
 
 export interface SweepOptions {
   cwd: string;
@@ -38,7 +40,7 @@ export interface SweepSummary {
   totalMs: number;
 }
 
-function findingToInsert(finding: Finding, fileId: number): {
+function findingToInsert(finding: Finding, fileId: number, entityId: number | null): {
   findingId: string;
   rule: string;
   fileId: number;
@@ -56,11 +58,7 @@ function findingToInsert(finding: Finding, fileId: number): {
     fileId,
     spanStart: finding.spanStart,
     spanEnd: finding.spanEnd,
-    // entity_id is a FK to entities.id (INTEGER). Rules emit entityId as a string
-    // (widget id). Until the sweep pipeline populates entities (Phase 6), we
-    // store null here to avoid FK constraint failures. Phase 6 will run a
-    // separate linking pass to connect findings to entities.
-    entityId: null,
+    entityId,
     risk: finding.risk,
     confidence: finding.confidence,
     dataJson: JSON.stringify(finding.data ?? {}),
@@ -184,13 +182,10 @@ export function runSweep(opts: SweepOptions): SweepSummary {
       findings = runRulesOnFile(disp, source, undefined, webixGlobals);
     }
 
-    // Write findings to DB.
-    // entity_id in findings is a FK to entities.id (INTEGER).
-    // Rules emit entityId as a string (widget id). Until entities table is
-    // populated in the sweep pipeline (Phase 6), we set entity_id to null
-    // for all findings. This avoids FK constraint failures.
+    // Materialize named migration units before linking their findings.
     for (const f of findings) {
-      const insert = findingToInsert(f, fileId);
+      const entityId = upsertEntityForFinding(db, f, fileId);
+      const insert = findingToInsert(f, fileId, entityId);
       upsertFinding(db, insert);
       findingsWritten++;
     }
@@ -211,6 +206,41 @@ export function runSweep(opts: SweepOptions): SweepSummary {
     findingsWritten,
     totalMs,
   };
+}
+
+function entityKindForFinding(finding: Finding): EntityKind | null {
+  switch (finding.rule) {
+    case 'WX-VIEW': return 'view';
+    case 'WX-ID-DEF': return 'widget_id';
+    case 'WX-COLLECTION': return 'collection';
+    case 'WX-EVENT-HANDLER': return 'event_handler';
+    case 'WX-JET': return 'jet_view';
+    default: return null;
+  }
+}
+
+/** Upsert a named migration unit and return its database id for finding linkage. */
+function upsertEntityForFinding(db: Database, finding: Finding, fileId: number): number | null {
+  const kind = entityKindForFinding(finding);
+  if (!kind || !finding.entityId) return null;
+
+  const existing = db.prepare<[number, string, string], { id: number }>(`
+    SELECT id FROM entities WHERE file_id = ? AND kind = ? AND name = ?
+  `).get(fileId, kind, finding.entityId) as { id: number } | undefined;
+  if (existing) return existing.id;
+
+  const result = db.prepare<[string, string, number, number, number, string], { lastInsertRowid: number }>(`
+    INSERT INTO entities (kind, name, file_id, span_start, span_end, data_json)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    kind,
+    finding.entityId,
+    fileId,
+    finding.spanStart,
+    finding.spanEnd,
+    JSON.stringify(finding.data ?? {}),
+  );
+  return Number(result.lastInsertRowid);
 }
 
 /** Upsert a file record; returns the file ID. */

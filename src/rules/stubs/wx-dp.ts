@@ -12,7 +12,7 @@
  * - Operations implied (insert/update/delete based on `autoupdate`, `autoinject`, etc.)
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from '../traverse.js';
 import { emitFinding } from '../emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from '../types.js';
 import type { CallExpression, NewExpression, ObjectExpression, ObjectProperty, StringLiteral, Identifier } from '@babel/types';

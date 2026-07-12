@@ -12,7 +12,7 @@
  * - Consumers (deferred to M2; M1 records the collection definition only)
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from './traverse.js';
 
 import { emitFinding } from './emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from './types.js';

@@ -38,7 +38,7 @@ export function buildAnalyzeCommand(_program: Command): Command {
   component
     .description('[M2] Analyze a component for Webix usage')
     .argument('<entity>', 'Component entity ID (integer from entities table)')
-    .option('--cwd <dir>', 'Working directory', process.cwd())
+    .option('--cwd <dir>', 'Working directory')
     .action(async (entity: string, opts: Record<string, unknown>) => {
       try {
         await initStore();
@@ -77,7 +77,7 @@ export function buildAnalyzeCommand(_program: Command): Command {
   blastRadius
     .description('[M2] Analyze blast radius of an entity/file')
     .argument('<target>', 'Target: id:<name> | file:<path> | wrapper:<path>#<name> | bare path/int')
-    .option('--cwd <dir>', 'Working directory', process.cwd())
+    .option('--cwd <dir>', 'Working directory')
     .option('--depth <n>', 'Max traversal depth (default 3)', '3')
     .option('--csv <path>', 'Write CSV per §8.2 to this path')
     .option('--format <fmt>', 'Output format: json | table', defaultFormat())
@@ -123,7 +123,7 @@ export function buildAnalyzeCommand(_program: Command): Command {
   layout
     .description('[M2] Analyze layout structure (numeric skin resolution + hazards)')
     .argument('<target>', 'Target: file:<path> | entity:<id> | bare path/int')
-    .option('--cwd <dir>', 'Working directory', process.cwd())
+    .option('--cwd <dir>', 'Working directory')
     .option('--format <fmt>', 'Output format: json | table', defaultFormat())
     .action(async (target: string, opts: Record<string, unknown>) => {
       try {
@@ -162,7 +162,7 @@ export function buildAnalyzeCommand(_program: Command): Command {
   const proxies = new Command('proxies');
   proxies
     .description('[M2] List all proxy endpoint tables')
-    .option('--cwd <dir>', 'Working directory', process.cwd())
+    .option('--cwd <dir>', 'Working directory')
     .action(async (opts: Record<string, unknown>) => {
       try {
         await initStore();
@@ -191,7 +191,7 @@ export function buildAnalyzeCommand(_program: Command): Command {
   const styles = new Command('styles');
   styles
     .description('[M2] Analyze Webix CSS usage')
-    .option('--cwd <dir>', 'Working directory', process.cwd())
+    .option('--cwd <dir>', 'Working directory')
     .option('--for <entity>', 'Limit to selectors targeting this entity')
     .option('--format <fmt>', 'Output format: json | table', defaultFormat())
     .action(async (opts: Record<string, unknown>) => {
@@ -222,7 +222,7 @@ export function buildAnalyzeCommand(_program: Command): Command {
   const wrappers = new Command('wrappers');
   wrappers
     .description('[M2] Classify all wrapper components (L0–L3)')
-    .option('--cwd <dir>', 'Working directory', process.cwd())
+    .option('--cwd <dir>', 'Working directory')
     .action(async (opts: Record<string, unknown>) => {
       try {
         await initStore();
@@ -251,7 +251,7 @@ export function buildAnalyzeCommand(_program: Command): Command {
   const graph = new Command('graph');
   graph
     .description('[M2] Generate typed entity dependency graph')
-    .option('--cwd <dir>', 'Working directory', process.cwd())
+    .option('--cwd <dir>', 'Working directory')
     .option('--around <entity>', 'BFS-limit to this entity id')
     .option('--depth <n>', 'Max depth with --around (default 3)', '3')
     .option('--format <fmt>', 'Output format: json | dot | mermaid', 'json')
@@ -297,7 +297,7 @@ export function buildAnalyzeCommand(_program: Command): Command {
   risk
     .description('[M2] Run risk assessment on files / entities')
     .argument('<target>', 'Target: file:<path> | entity:<id> | bare path/int')
-    .option('--cwd <dir>', 'Working directory', process.cwd())
+    .option('--cwd <dir>', 'Working directory')
     .option('--fail-on <n>', 'Exit 1 when score >= n (0..100)', '0')
     .option('--format <fmt>', 'Output format: json | table', defaultFormat())
     .action(async (target: string, opts: Record<string, unknown>) => {

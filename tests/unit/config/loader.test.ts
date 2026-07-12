@@ -52,6 +52,17 @@ describe('config loader', () => {
     expect(config.roots).toEqual(['src']);
   });
 
+  it('loads the managed comment header written by dewebix init', () => {
+    const configPath = join(tmpDir, 'dewebix.config.json');
+    writeFileSync(
+      configPath,
+      '# managed by dewebix init — see docs/initial-spec.md §15\n' + JSON.stringify(validMinimalConfig),
+      'utf-8',
+    );
+
+    expect(loadConfig({ cwd: tmpDir }).roots).toEqual(['src']);
+  });
+
   it('prefers --config flag over cwd', () => {
     const configPath = join(tmpDir, 'dewebix.config.json');
     writeFileSync(configPath, JSON.stringify(validMinimalConfig, null, 2), 'utf-8');

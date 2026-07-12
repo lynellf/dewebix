@@ -25,6 +25,9 @@ import { buildExplainCommand } from '../commands/explain.js';
 import { buildHelpJsonCommand } from '../commands/help-json.js';
 import { runSweep } from '../commands/sweep.js';
 import { initStore } from '../index/store.js';
+import { openStore } from '../index/store.js';
+import { existsSync } from 'node:fs';
+import { listInventory } from '../analyzers/agent-workflow.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageJson = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf-8'));
@@ -47,6 +50,13 @@ program
   .option('--fields <list>', 'Comma-separated fields to include in output')
   .option('--max-results <n>', 'Maximum number of results to return', parseInt, undefined)
   .option('--full', 'Include all details in output');
+
+// Commander does not copy global options into subcommand option objects. Change
+// process context once so every command, including init, honors `-C`/`--cwd`.
+program.hook('preAction', () => {
+  const cwd = program.opts<{ cwd: string }>().cwd;
+  if (cwd && cwd !== process.cwd()) process.chdir(cwd);
+});
 
 // ── M1 commands ─────────────────────────────────────────────────────────────────
 program
@@ -116,17 +126,26 @@ program
   .command('inventory')
   .description('List indexed Webix entities')
   .option('--kind <type>', 'Filter by entity kind (view, widget_id, collection, etc.)')
-  .action(() => {
-    console.error(
-      JSON.stringify({
-        error: {
-          code: 'E_NOT_IMPLEMENTED_M1',
-          message: 'inventory command not yet implemented',
-          hint: 'This command is implemented in Phase 6',
-        },
-      }),
-    );
-    process.exit(1);
+  .action(async (opts: Record<string, unknown>) => {
+    try {
+      await initStore();
+      const cwd = (opts.cwd as string) ?? process.cwd();
+      const dbPath = join(cwd, '.dewebix', 'index.db');
+      if (!existsSync(dbPath)) {
+        console.error(JSON.stringify({ error: { code: 'E_NO_INDEX', message: `No index found at ${dbPath}. Run 'dewebix sweep' first.` } }));
+        process.exit(5);
+      }
+      const db = openStore(dbPath);
+      try {
+        console.log(JSON.stringify(listInventory(db, opts.kind as string | undefined), null, 2));
+        process.exit(0);
+      } finally {
+        db.close();
+      }
+    } catch (err) {
+      console.error(JSON.stringify({ error: { code: 'E_INTERNAL', message: String(err) } }));
+      process.exit(4);
+    }
   });
 
 program

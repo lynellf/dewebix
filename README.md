@@ -286,9 +286,9 @@ dewebix mark ordersGrid --status migrated
 
 | Milestone      | Status  | Notes                                                                                                                                                                                            |
 | -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **M1**         | ✅ Done | Config, scanner framework, index, `init/sweep/inventory/doctor/cache`, JSON/CSV/table reporters. Acceptance M1 gate satisfied.                                                                   |
-| **M2**         | ✅ Done | Analyzers: component dossier, blast-radius, layout, proxies, styles, wrappers, graph; file-risk roll-up + risk matrix; `brief`; `explain` + cookbook v1. Acceptance M2 gate satisfied.           |
-| **M3**         | ✅ Done | `plan`, ledger (`mark/status/todos`), `verify` family (`no-webix`/`contract`/`project`), SARIF output. Acceptance M3 gate satisfied.                                                             |
+| **M1**         | 🟡 Partial | Config, scanner framework, index, `init/sweep/inventory`, JSON/CSV/table reporters. `doctor` and `cache clear` remain placeholders.                                                               |
+| **M2**         | 🟡 Partial | Component dossier, blast-radius, layout, proxies, styles, wrappers, graph, file-risk roll-up + risk matrix, `brief`, and `explain`. `inspect`, `suggest`, and `cookbook` remain placeholders. |
+| **M3**         | 🟡 Partial | Index-backed `plan`, ledger (`mark/status/todos`), and verification commands. Contract and project verification are still baseline implementations, not full index-driven migration gates.        |
 | **M4**         | ✅ Done | Codemods: scaffold, ids, proxy, template, wrapper + conservative helpers. Acceptance M4 gate satisfied.                                                                                          |
 | **M5 stretch** | ✅ Done | `experimental-layout-skeleton`, `parity` (Playwright skeleton generation), Jet inventory deep-dive, `watch` mode, `help --format json` (M1–M5 coverage). No formal acceptance gate per spec §18. |
 

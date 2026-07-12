@@ -44,7 +44,9 @@ export function loadConfig(opts: LoadConfigOptions = {}): DewebixConfig {
   let raw: unknown;
   try {
     const content = readFileSync(rawPath, 'utf-8');
-    raw = JSON.parse(content);
+    // `init` adds a single managed-comment header; accept that generated form
+    // while keeping the rest of the config strict JSON.
+    raw = JSON.parse(content.replace(/^#.*(?:\r?\n|$)/, ''));
   } catch (err: unknown) {
     const e = err as { code?: string; message?: string };
     if (e.code === 'ENOENT') {

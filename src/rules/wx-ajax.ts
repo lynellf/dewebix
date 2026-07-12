@@ -7,7 +7,7 @@
  * - `webix.ajax().sync().get(url)` (sync variant)
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from './traverse.js';
 import { emitFinding } from './emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from './types.js';
 import type { CallExpression as BabelCallExpression, MemberExpression, Identifier } from '@babel/types';

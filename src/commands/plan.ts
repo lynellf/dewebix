@@ -4,9 +4,13 @@
  */
 
 import { Command } from 'commander';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { readLedger, initLedger, refreshPlanHash, writeLedger } from '../ledger/ledger.js';
 import { runPlan, formatPlan, computePlanHash } from '../plan/plan.js';
 import type { WaveNode } from '../plan/waves.js';
+import { loadPlanNodes } from '../analyzers/agent-workflow.js';
+import { initStore, openStore } from '../index/store.js';
 
 export function buildPlanCommand(_program: Command, toolVersion: string): Command {
   const planCmd = new Command('plan');
@@ -18,10 +22,10 @@ export function buildPlanCommand(_program: Command, toolVersion: string): Comman
     .option('--output-format <fmt>', 'Output format: json (default), md', 'json')
     .option('--ledger <path>', 'Path to ledger file', '.dewebix/state.json')
     .option('--refresh', 'Refresh the ledger plan hash after planning')
-    .option('--nodes <json>', 'JSON array of nodes to plan (for testing/integration)')
+    .option('--nodes <json>', 'JSON array of nodes to plan (advanced/testing override)')
     .action(async (opts) => {
       try {
-        // Parse nodes from CLI or use empty (graph from index would come from M2)
+        // Explicit nodes are an override; normal operation plans from the sweep index.
         let nodes: WaveNode[] = [];
         if (opts.nodes) {
           try {
@@ -29,6 +33,20 @@ export function buildPlanCommand(_program: Command, toolVersion: string): Comman
           } catch {
             console.error(JSON.stringify({ error: { code: 'E_USAGE', message: 'Invalid --nodes JSON' } }));
             process.exit(2);
+          }
+        } else {
+          await initStore();
+          const cwd = (opts.cwd as string) ?? process.cwd();
+          const dbPath = join(cwd, '.dewebix', 'index.db');
+          if (!existsSync(dbPath)) {
+            console.error(JSON.stringify({ error: { code: 'E_NO_INDEX', message: `No index found at ${dbPath}. Run 'dewebix sweep' first.` } }));
+            process.exit(5);
+          }
+          const db = openStore(dbPath);
+          try {
+            nodes = loadPlanNodes(db);
+          } finally {
+            db.close();
           }
         }
 

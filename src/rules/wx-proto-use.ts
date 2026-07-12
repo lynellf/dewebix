@@ -8,7 +8,7 @@
  * Emits one finding per proto-use site with the proto name and source span.
  */
 
-import * as traverse from '@babel/traverse';
+import * as traverse from './traverse.js';
 import { emitFinding } from './emit.js';
 import type { Rule, RuleFile, RuleContext, Finding } from './types.js';
 import type { ObjectProperty } from '@babel/types';
