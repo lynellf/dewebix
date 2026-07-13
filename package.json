@@ -17,6 +17,7 @@
     "postbuild": "node scripts/copy-sql-assets.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:readme": "node scripts/check-readme-commands.mjs",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "format": "prettier --write .",

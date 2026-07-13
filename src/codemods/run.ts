@@ -5,9 +5,14 @@
  * Common scaffolding: dry-run / write / manifest emission
  */
 
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { gate, gatingError, GatingDecision } from './gating.js';
-import { createManifest, type CodemodKind, type FileChange, type CodemodManifest } from './manifest.js';
+import {
+  createManifest,
+  type CodemodKind,
+  type FileChange,
+  type CodemodManifest,
+} from './manifest.js';
 import { wrapWithGeneratedHeader } from './recast-print.js';
 import type { CodemodContext } from './context.js';
 
@@ -28,18 +33,22 @@ export interface RunResult {
 }
 
 /** Apply changes (write to disk) */
-export async function applyChanges(
-  changes: FileChange[],
-  opts: RunOptions,
-): Promise<string[]> {
+export async function applyChanges(changes: FileChange[], opts: RunOptions): Promise<string[]> {
   const written: string[] = [];
   for (const change of changes) {
     if (change.action === 'skip' || change.action === 'delete') continue;
     if (!change.path) continue;
     if (change.action === 'create' || change.action === 'modify') {
+      // Ensure parent directory exists before writing.
+      const dir = change.path.includes('/') ? change.path.replace(/\/[^/]+$/, '') : '';
+      if (dir) mkdirSync(dir, { recursive: true });
       let content = change.diff ?? '';
       if (change.action === 'create' && opts.version && opts.codemod) {
-        content = wrapWithGeneratedHeader(content, opts.version ?? '0.1.0', opts.codemod ?? 'unknown');
+        content = wrapWithGeneratedHeader(
+          content,
+          opts.version ?? '0.1.0',
+          opts.codemod ?? 'unknown',
+        );
       }
       writeFileSync(change.path, content, 'utf-8');
       written.push(change.path);
@@ -49,16 +58,8 @@ export async function applyChanges(
 }
 
 /** Run a codemod with gating, dry-run, and manifest */
-export async function runCodemod(
-  changes: FileChange[],
-  opts: RunOptions = {},
-): Promise<RunResult> {
-  const {
-    dryRun = true,
-    allowDirty = false,
-    cwd = process.cwd(),
-    codemod = 'unknown',
-  } = opts;
+export async function runCodemod(changes: FileChange[], opts: RunOptions = {}): Promise<RunResult> {
+  const { dryRun = true, allowDirty = false, cwd = process.cwd(), codemod = 'unknown' } = opts;
 
   // Gate check
   const pathsToWrite = changes
@@ -92,8 +93,6 @@ export async function runCodemod(
   return { manifest, gating: gatingDecision, filesWritten: [] };
 }
 
-
-
 /** Print manifest summary to console */
 export function printManifest(manifest: CodemodManifest): void {
   const { stats, codemod, dryRun } = manifest;
@@ -113,11 +112,7 @@ export function printManifest(manifest: CodemodManifest): void {
 }
 
 /** Unified diff line for display */
-export function unifiedDiff(
-  path: string,
-  oldLines: string[],
-  newLines: string[],
-): string {
+export function unifiedDiff(path: string, oldLines: string[], newLines: string[]): string {
   const diffLines: string[] = [];
   diffLines.push(`--- a/${path}`);
   diffLines.push(`+++ b/${path}`);
