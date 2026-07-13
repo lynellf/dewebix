@@ -39,7 +39,7 @@ with native binaries resolve cleanly.
 ## Pull requests
 
 - Keep PRs small and focused. One change per PR.
-- Run `pnpm lint && pnpm format:check && pnpm test` before pushing.
+- Run `pnpm lint && pnpm format:check && pnpm build && pnpm check:readme && pnpm test` before pushing.
 - Reference the issue the PR closes (`Closes #123`) in the description.
 - Do not commit `dist/`, `coverage/`, `.dewebix/`, or `.okf/` —
   `.gitignore` already excludes them; do not force-add.

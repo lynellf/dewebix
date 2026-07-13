@@ -36,6 +36,20 @@ export default [
     },
   },
   {
+    // Node.js scripts (.mjs) need the same globals as TypeScript files.
+    files: ['**/*.mjs'],
+    languageOptions: {
+      parserOptions: {
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+      },
+      ...nodeGlobals,
+    },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+  {
     ignores: ['dist/**', 'node_modules/**', 'coverage/**', '.git/**', '*.js'],
   },
 ];
